@@ -14,7 +14,7 @@ You can set the interpreter in R studio through Tools \> Global Options \> Pytho
 **This will apply the option globally for all scripts you generate in Rstudio and for the terminal.**
 
 \
-If you just want to set the .venv locally to this script, you can also simply run:
+If you just want to set the .venv locally to this script (the fully reproducible way), you can also simply run:
 
 ```{r}
 library(reticulate)
