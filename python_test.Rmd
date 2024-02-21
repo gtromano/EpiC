@@ -18,7 +18,7 @@ If you just want to set the .venv locally to this script (the fully reproducible
 
 ```{r}
 library(reticulate)
-use_python(".venv/bin/python")
+use_python("C:/Users/loren/anaconda3/envs/TensorFlow/python.exe")
 ```
 
 ### A quick check
@@ -27,7 +27,7 @@ This should run no problem:
 
 ```{python}
 import numpy as np
-import tf
+import tensorflow as tf
 ```
 
 Install new packages with:
@@ -40,14 +40,25 @@ Install new packages with:
 
 And everything should be nice and smooth:
 
+test
+
 ```{python}
 random_crap = np.random.normal(0, 1, 100)
+```
+
+```{python}
+r.test = "bbbb"
+```
+
+```{python}
+oggetto_python = r.c(1, 2)
+
 ```
 
 Some bullshit math:
 
 $$
-Prob(T_{beta_0,beta_1}>q^\star| we have a change)
+Prob(T_{beta_0,\beta}>q^\star| we have a change)
 $$
 
 Oh wow, very interesting stuff.

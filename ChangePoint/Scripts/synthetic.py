@@ -1,0 +1,63 @@
+import tensorflow as tf
+import tensorflow_probability as tfp
+
+def SIR_step_0(N, p_0, n_simulation = 1): # shape is the
+
+    X_0 = tfp.distributions.Multinomial(total_count = N, probs = p_0)
+
+    return X_0.sample((n_simulation))
+
+def K_SIR(beta_t, gamma, x):
+    
+    N = tf.reduce_sum(x, axis = -1)
+
+    prob_SI = 1 - tf.math.exp(-tf.einsum("p,sp->sp", beta_t, x[...,1]/N))
+    prob_IR = 1 - tf.math.exp(-tf.einsum("p,sp->sp", gamma, tf.ones(tf.shape(x[...,1]))))
+
+    prob_SI = tf.expand_dims(prob_SI, axis = -1)
+    prob_IR = tf.expand_dims(prob_IR, axis = -1)
+
+    K_x_row_1 = tf.concat((             1 -  prob_SI  ,                   prob_SI  , tf.zeros(tf.shape(prob_SI)) ), axis = -1)
+    K_x_row_2 = tf.concat((tf.zeros(tf.shape(prob_SI)),               1 - prob_IR  ,                   prob_IR   ), axis = -1)
+    K_x_row_3 = tf.concat((tf.zeros(tf.shape(prob_SI)), tf.zeros(tf.shape(prob_SI)),  tf.ones(tf.shape(prob_SI)) ), axis = -1)
+
+    return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
+
+def SIR_step_t(beta_t, gamma, x_tm1):
+    
+    K_tm1 = K_SIR(beta_t, gamma, x_tm1)
+
+    multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
+
+    Z_tm1_t = multinomial_kernel.sample()
+
+    return tf.reduce_sum(Z_tm1_t, axis = -2)
+
+def SIR_observe_t(q, x_t):
+    
+    q_expanded = tf.einsum("spi,pi->spi", tf.ones(tf.shape(x_t)), q  )
+
+    emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
+
+    return emission_distribution.sample()
+
+@tf.function(jit_compile=True)
+def compartmental_model_simulation(p_0, beta, gamma,
+                                   q,
+                                   N, T, n_simulations):
+
+    x_0 = SIR_step_0(N, p_0, n_simulations)
+    y_0 = -10*tf.ones(tf.shape(x_0))
+
+    def body(input, t):
+
+        x_tm1, _ = input
+
+        x_t = SIR_step_t(beta[:,t], gamma, x_tm1)
+        y_t = SIR_observe_t(q, x_t)
+
+        return x_t, y_t
+
+    X, Y = tf.scan(body, tf.range(0, T), initializer = (x_0, y_0))
+
+    return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
