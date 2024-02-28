@@ -44,3 +44,14 @@ def PAL(N, p_0, cpts, betas, gamma, q, y_1t):
     _, LogLike = tf.scan(body, tf.range(0, T), initializer = (lambda_0, initial_likelihood))
 
     return tf.reduce_sum(LogLike, axis =0)
+
+@tf.function(jit_compile=True)
+def grad_lossPAL(N, p_0, cpts, log_betas_grad, gamma, q, y_1t):
+
+    with tf.GradientTape() as tape:
+
+        betas_grad = tf.math.exp(log_betas_grad)
+
+        loglikelihood = -PAL(N, p_0, cpts, betas_grad, gamma, q, y_1t)
+
+    return tape.gradient(loglikelihood, log_betas_grad)
