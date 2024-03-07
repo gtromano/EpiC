@@ -52,6 +52,7 @@ def SIR_observe_t(q, x_t):
 
     return emission_distribution.sample()
 
+@tf.function(jit_compile=True)
 def compartmental_model_simulation(p_0, betas, gamma,
                                    q,
                                    cpts,
