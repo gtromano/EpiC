@@ -3,29 +3,14 @@ import tensorflow_probability as tfp
 
 import numpy as np
 
-def tf_generate_piecewise_signal(T: int, cpts: tf.int32, betas: tf.float32) -> tf.float32:
+def choose_beta(t, cpts, betas, T):
 
     cpts_0T = tf.concat((tf.zeros((tf.shape(cpts)[0], 1), dtype = tf.int32), cpts, T*tf.ones((tf.shape(cpts)[0], 1), dtype = tf.int32)), axis =-1)
 
-    reps = cpts_0T[:,1:] - cpts_0T[:,:-1]
+    mask = tf.logical_and(cpts_0T[:,:-1]<=t, t<cpts_0T[:,1:])
 
-    comb_0 = tf.zeros((T), dtype = tf.float32)
+    return tf.reduce_sum(betas*tf.cast(mask, dtype = tf.float32), axis =1)
 
-    def body(input, p):
-
-        beta_change  = list(map(lambda b, r: b*tf.ones(r, dtype = tf.float32), betas[p,:], reps[p,:]))
-        
-        return tf.concat(beta_change, axis = 0)
-
-    return tf.scan(body, tf.range(tf.shape(betas)[0]), initializer = comb_0)
-
-
-def generate_piecewise_signal(T: int, cpts: tf.float32, betas: tf.float32) -> tf.float32:
-    cpts = np.concatenate(([0], cpts, [T]))
-    reps = cpts[1:] - cpts[:-1]
-    out = list(map(lambda b, r: b*np.ones(r), betas, reps)) 
-    out_tens = tf.expand_dims(np.concatenate(out), axis=0)
-    return tf.cast(out_tens, dtype=tf.float32)
 
 def SIR_step_0(N, p_0): # shape is the
 
@@ -68,8 +53,9 @@ def SIR_observe_t(q, x_t):
     return emission_distribution.sample()
 
 @tf.function(jit_compile=True)
-def compartmental_model_simulation(p_0, beta, gamma,
+def compartmental_model_simulation(p_0, betas, gamma,
                                    q,
+                                   cpts,
                                    N, T):
 
     x_0 = SIR_step_0(N, p_0)
@@ -79,7 +65,9 @@ def compartmental_model_simulation(p_0, beta, gamma,
 
         x_tm1, _ = input
 
-        x_t = SIR_step_t(beta[:,t], gamma, x_tm1)
+        beta_t = choose_beta(t, cpts, betas, T)
+
+        x_t = SIR_step_t(beta_t, gamma, x_tm1)
         y_t = SIR_observe_t(q, x_t)
 
         return x_t, y_t
