@@ -185,6 +185,10 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
     tau = []
     beta = []
 
+    left_window = 0
+    right_window = win_size
+    length_window = win_size
+
     while right_window < T:        
 
         tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t[0:right_window], N, p_0, gamma, q, win_size, n_grad_iterations)
@@ -198,7 +202,15 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
         if Q > thres:
             tau = tau_cand
             beta = beta_cand
-        
+            left_window = founCP
+            right_window = foundCP + win_size
+            length_window = win_size
+        else
+            right_window += win_size
+            length_window += win_size
+                
+
+
         it += 1
 
     return tau, beta
