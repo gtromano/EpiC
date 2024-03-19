@@ -177,19 +177,6 @@ def PAL_glr(tau, beta, upper_lim, y_1t, N, p_0, gamma, q, win_size, n_grad_itera
     return tau_max, Q_max, beta_max
 
 
-def find_next_change_candidate(tau, beta, upper_lim, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations):
-
-    if len(tau) == 0:
-        # here we find the first change
-        print(upper_lim)
-        tau, Q, beta = PAL_glr_0(y_1t, N, p_0, gamma, q, upper_lim, n_grad_iterations)
-    else:
-        # here we find the next given past
-        tau, Q, beta = PAL_glr_t(y_1t, N, p_0, gamma, q, tau, beta, upper_lim, win_size, n_grad_iterations)
-    
-    return tau, Q, beta
-
-
 def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
 
     T = tf.shape(y_1t)[0]
@@ -200,32 +187,7 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
 
     while it*win_size<T:        
 
-#        tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
-        tau_cand, Q, beta_cand  = find_next_change_candidate(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
-
-        print("Current test statistics", Q.numpy())
-
-        if Q > thres:
-            tau = tau_cand
-            beta = beta_cand
-        
-        it += 1
-
-    return tau, beta
-
-
-def epic_glr(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
-
-    T = tf.shape(y_1t)[0]
-
-    it = 1
-    tau = []
-    beta = []
-
-    while it*win_size<T:        
-
         tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
-#        tau_cand, Q, beta_cand  = find_next_change_candidate(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
 
         print("Current test statistics", Q.numpy())
 
