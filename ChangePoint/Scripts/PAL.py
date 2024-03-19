@@ -67,6 +67,8 @@ def PAL_glr_0(y_1t, N, p_0, gamma, q, w, n_grad_iterations):
     q_multi = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((w, 1))
 
     optimizer = tf.keras.optimizers.Adam(learning_rate=0.1)
+ #   optimizer = tf.keras.optimizers.SGD(learning_rate=0.1)
+
 
     for iteration in range(n_grad_iterations):
         grad_log_betas_grad = grad_lossPAL(N, p_0_multi, tau_it, log_betas_multi, gamma_multi, q_multi, y_1t[0:w,...])
@@ -98,6 +100,8 @@ def PAL_glr_t(y_1t, N, p_0, gamma, q, tau_itm1, beta_itm1, Ts, w, n_grad_iterati
     q_multi = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((w, 1))
 
     optimizer = tf.keras.optimizers.Adam(learning_rate=0.1)
+#    optimizer = tf.keras.optimizers.SGD(learning_rate=0.1)
+
 
     for iteration in range(n_grad_iterations):
         grad_log_betas_grad = grad_lossPAL(N, p_0_multi, tau_it, log_betas_multi, gamma_multi, q_multi, y_1t[0:(Ts + w),...])
@@ -117,7 +121,85 @@ def PAL_glr_t(y_1t, N, p_0, gamma, q, tau_itm1, beta_itm1, Ts, w, n_grad_iterati
     
     return tau_max, Q_max, beta_max
 
-def epic(y_1t, N, p_0, gamma, q, quant, w, n_grad_iterations):
+
+def PAL_glr(tau, beta, upper_lim, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations):
+    
+    if len(tau) == 0:
+        print(upper_lim)
+        # here we find the first change
+        tau_it          = tf.expand_dims(tf.cast(tf.linspace(1, upper_lim, upper_lim), dtype = tf.int32), axis =1)
+        betas_multi     = tfp.distributions.Uniform(low = 0.0, high = 1.0).sample((upper_lim, tf.shape(tau_it)[1]+1))
+        # TODO think about reusing beta
+        
+        log_betas_multi = tf.Variable(tf.math.log(betas_multi))
+
+        p_0_multi = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((upper_lim, 1))
+        gamma_multi = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((upper_lim))
+        q_multi = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((upper_lim, 1))
+
+        right_lim = upper_lim
+
+    else:
+        # here we find the next given past
+        tau_it          = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((win_size,1), dtype = tf.int32),  
+                                    tf.expand_dims(tf.cast(tf.linspace(upper_lim + 1, upper_lim + win_size, win_size), dtype = tf.int32), axis =1)), axis = 1)
+        betas_multi     = tf.expand_dims(tf.concat((beta, beta[-1:]), axis =0), axis = 0)*tf.ones((win_size, tf.shape(tau_it)[1]+1), dtype = tf.float32)
+
+        log_betas_multi = tf.Variable(tf.math.log(betas_multi))
+
+        p_0_multi = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((win_size, 1))
+        gamma_multi = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((win_size))
+        q_multi = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((win_size, 1))
+
+        right_lim = upper_lim + win_size
+
+    optimizer = tf.keras.optimizers.Adam(learning_rate=0.1)
+#    optimizer = tf.keras.optimizers.SGD(learning_rate=0.1)
+    
+
+
+    for iteration in range(n_grad_iterations):
+        grad_log_betas_grad = grad_lossPAL(N, p_0_multi, tau_it, log_betas_multi, gamma_multi, q_multi, y_1t[0:(right_lim),...])
+        optimizer.apply_gradients(zip([grad_log_betas_grad], [log_betas_multi]))
+
+    log_likelihood = PAL(N, p_0_multi, tau_it, tf.math.exp(log_betas_multi), gamma_multi, q_multi, y_1t[0:(right_lim),...])
+
+    index_hat = tf.math.argmax(-(log_likelihood[-1] - log_likelihood))
+
+    log_likelihood = PAL(N, p_0_multi, tau_it, tf.math.exp(log_betas_multi), gamma_multi, q_multi, y_1t[0:(right_lim),...])
+    Q              = -(log_likelihood[-1] - log_likelihood)
+
+    index_hat = tf.math.argmax(Q)
+    tau_max   = tau_it[index_hat,:]
+    Q_max     = Q[index_hat]
+    beta_max  = tf.math.exp(log_betas_multi[index_hat,:])
+    
+    return tau_max, Q_max, beta_max
+
+
+def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
+
+    T = tf.shape(y_1t)[0]
+
+    it = 1
+    tau = []
+    beta = []
+
+    while it*win_size<T:        
+
+        tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
+
+        print("Current test statistics", Q.numpy())
+
+        if Q > thres:
+            tau = tau_cand
+            beta = beta_cand
+        
+        it += 1
+
+    return tau, beta
+
+def epic_OLD(y_1t, N, p_0, gamma, q, quant, w, n_grad_iterations):
 
     T = tf.shape(y_1t)[0]
 
