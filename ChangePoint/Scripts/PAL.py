@@ -185,9 +185,13 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
     tau = []
     beta = []
 
-    while it*win_size<T:        
+    while right_window < T:        
 
-        tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t, N, p_0, gamma, q, win_size, n_grad_iterations)
+        tau_cand, Q, beta_cand  = PAL_glr(tau, beta, it*win_size, y_1t[0:right_window], N, p_0, gamma, q, win_size, n_grad_iterations)
+        left_window
+        right_window
+        length_window
+
 
         print("Current test statistics", Q.numpy())
 
