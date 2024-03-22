@@ -117,7 +117,7 @@ def PAL_glr_t(y_1t, N, p_0, gamma, q, tau_itm1, beta_itm1, Ts, w, n_grad_iterati
     
     return tau_max, Q_max, beta_max
 
-def epic(y_1t, N, p_0, gamma, q, quant, w, n_grad_iterations):
+def epic(y_1t, N, p_0, gamma, q, threshold, w, n_grad_iterations):
 
     T = tf.shape(y_1t)[0]
 
@@ -128,14 +128,14 @@ def epic(y_1t, N, p_0, gamma, q, quant, w, n_grad_iterations):
     tau_0, Q_0, beta_0 = PAL_glr_0(y_1t, N, p_0, gamma, q, it*w, n_grad_iterations)
     print("Current test statistics", Q_0.numpy())
 
-    while Q_0<quant and it*w<T:
+    while Q_0<threshold and it*w<T:
 
         it = it + 1 
         tau_0, Q_0, beta_0 = PAL_glr_0(y_1t, N, p_0, gamma, q, it*w, n_grad_iterations)
         print("Current test statistics", Q_0.numpy())
 
     tau_it, beta_it = tau_0, beta_0
-    Q_it = 0*Q_0
+    Q_it = 0*Q_0 # TODO: chekc if it makes the difference
 
     while it*w<T:
         tau_itm1, beta_itm1 = tau_it, beta_it
@@ -147,13 +147,13 @@ def epic(y_1t, N, p_0, gamma, q, quant, w, n_grad_iterations):
         tau_it, Q_it, beta_it = PAL_glr_t(y_1t, N, p_0, gamma, q, tau_itm1, beta_itm1, it*w, w, n_grad_iterations)
         print("Current test statistics", Q_it.numpy())
 
-        while Q_it<quant and it*w<T:    
+        while Q_it<threshold and it*w<T:    
 
             it = it + 1 
             tau_it, Q_it, beta_it = PAL_glr_t(y_1t, N, p_0, gamma, q, tau_itm1, beta_itm1, it*w, w, n_grad_iterations)
             print("Current test statistics", Q_it.numpy())
 
-    if Q_it<quant:
+    if Q_it<threshold:
 
         tau_it, beta_it = tau_it[:-1], beta_it[:-1]
 
