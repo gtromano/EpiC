@@ -83,7 +83,7 @@ def PAL_glr(tau, beta, y_1t, N, p_0, gamma, q, n_grad_iterations):
     Q_max     = Q[index_hat]
     beta_max  = tf.math.exp(log_beta[index_hat,:])
     
-    return tau_max, Q_max, beta_max
+    return tau_max, Q_max, beta_max, tf.math.exp(log_beta[-1,:])
 
 
 def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
@@ -100,11 +100,11 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
 
     while right_window < T:      
 
-        beta = tf.expand_dims(beta, axis = 0)*tf.ones((length_window, 1))  
+        beta = beta*tf.ones((length_window, 1))  
 
-        p_0   = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((length_window, 1))
-        gamma = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((length_window))
-        q     = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((length_window, 1))
+        p_0_multi   = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((length_window, 1))
+        gamma_multi = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((length_window))
+        q_multi     = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((length_window, 1))
 
         if len(tau) == 0:
         
@@ -117,25 +117,26 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        tau_candidate, Q, beta = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0, gamma, q, n_grad_iterations)
+        tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
 
         print("Current test statistics", Q.numpy())
 
         if Q > thres:
             tau  = tau_candidate
+
             beta = tf.concat((beta, beta[-1:]), axis = 0)
+            beta_no_chage = beta
 
             left_window   = tau_candidate[-1]
             right_window  = tau_candidate[-1] + win_size
             length_window = win_size
 
         else:
+        #     beta = beta_no_chage TODO
             right_window += win_size
             length_window += win_size
-            
                 
-
-    return tau, beta
+    return tau, beta_no_chage[:-1]
 
 ##########################################################################################
 ##########################################################################################
