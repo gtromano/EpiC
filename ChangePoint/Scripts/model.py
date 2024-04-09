@@ -8,17 +8,16 @@ class Model():
 
 # inherited model childer (SIR)
 class SIR(Model):
-    def __init__(self, parameter_guidance, N) -> None:
-        self.parameters_guidance = parameter_guidance
-        self.parameters  = self.init_parameter()
+    def __init__(self, parameters_guidance, N) -> None:
+        self.params_guidance = parameters_guidance
+        self.change_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is True]  
+        self.statio_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is False]
+        self.params = {} # in this dictionary we store the model parameters - use keys as above
         self.N = N
 
     
-    def init_parameter(parameter_guidance):
-        # just as an idea
-        for p, guidance in zip(self.parameters, self.guidance):
-            if guidance:
-                p = # here is the parameter
+    def init_parameter():
+        # this function should initialize the parameters as tensorflow objects
         pass
         
     def sampling(self):
@@ -41,16 +40,18 @@ class SIR(Model):
         pass
 
     def simulate(self, cpts, T):
-        x_0 = self.SIR_step_0(self.N, self.parameters["p_0"])
+        x_0 = self.SIR_step_0(self.N, self.params["p_0"])
         y_0 = -10*tf.ones(tf.shape(x_0))
 
         def body(input, t):
 
             x_tm1, _ = input
 
+            params_t = {}
+
             # final alt
             for key in self.changing_par_keys:
-                params_t[key] = choose_param(t, cpts, self.parameters[key], T)
+                params_t[key] = choose_param(t, cpts, self.params[key], T)
 
             x_t = self.SIR_step_t(params_t, gamma, x_tm1)
             y_t = SIR_observe_t(q, x_t)
@@ -60,3 +61,19 @@ class SIR(Model):
         X, Y = tf.scan(body, tf.range(0, T), initializer = (x_0, y_0))
 
         return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
+    
+if __name__ == "__main__":
+    parameters_test = {
+        "p1" : True,    # changes and is estimated
+        "p2" : True,    # changes and is estimated
+        "p3" : 456,     # is known and given
+        "p4" : False,   # stationary and is estimated
+        "p5" : True,    # changes and is estimated
+        "p6" : False    # stationary and is estimated
+     }
+    test = SIR(parameters_test, 12345)
+    # these keys will be used to access the dictionary of parameters "params"
+    # TO WRITE but see an example in simulate on how to create and access this 
+    # parameter dictionary
+    print(test.change_par_keys)
+    print(test.statio_par_keys)
