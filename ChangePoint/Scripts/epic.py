@@ -40,15 +40,11 @@ def epic(y, model, thres = model.estimate_thres(), win_size, optimizer = PAL):
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        Q, model = GLR(tau_candidate, y[0:(right_window),...], optimizer, model)
+        Q, iteration_params = GLR(tau_candidate, y[0:(right_window),...], optimizer, model)
 
         if Q > thres:
             tau  = tau_candidate           
-            model.accept_change()
-            # beta = tf.concat((beta, beta[-1:]), axis = 0)
-            # beta_no_chage = beta
-            ### 
-
+            model.accept_change(iteration_params)
             left_window   = tau_candidate[-1]
             right_window  = tau_candidate[-1] + win_size
             length_window = win_size
@@ -56,6 +52,6 @@ def epic(y, model, thres = model.estimate_thres(), win_size, optimizer = PAL):
         else:
             right_window += win_size
             length_window += win_size
-            model.reject_change()
+            model.reject_change(iteration_params)
                 
     return tau, model.summarise()
