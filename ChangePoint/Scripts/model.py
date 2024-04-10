@@ -96,8 +96,14 @@ class SIR(Model):
         return tf.reduce_sum(Z_tm1_t, axis = -2)
 
     def __SIR_observe_t(self, x_t):
-        
-        q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), self.params["q"])
+
+        if self.params_guidance["q"] is True:
+            # TODO ##gamma_t = self.__choose_param(t, self.cpts, self.params['gamma'], T)
+            # LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA
+            # prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, x[...,1]/N))
+            pass
+        else:
+            q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), self.params["q"])
 
         emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
 
