@@ -46,9 +46,9 @@ class SIR(Model):
         # next iter in case a change is NOT detected (to write in full)
         pass
 
-    def __choose_param(self, t, change_param, T):
+    def __choose_param(self, t, cpts, change_param, T):
 
-        cpts_0T = tf.concat((tf.zeros((tf.shape(self.cpts)[0], 1), dtype = tf.int32), self.cpts, T*tf.ones((tf.shape(self.cpts)[0], 1), dtype = tf.int32)), axis =-1)
+        cpts_0T = tf.concat((tf.zeros((tf.shape(cpts)[0], 1), dtype = tf.int32), cpts, T*tf.ones((tf.shape(cpts)[0], 1), dtype = tf.int32)), axis =-1)
 
         mask = tf.logical_and(cpts_0T[:,:-1]<=t, t<cpts_0T[:,1:])
 
@@ -108,7 +108,7 @@ class SIR(Model):
             self.params[key] = tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32)
         
         # initializing the changepoint list
-        self.cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32) #
+        self.cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
 
         x_0 = self.__SIR_step_0()
         y_0 = -10*tf.ones(tf.shape(x_0))
@@ -117,20 +117,27 @@ class SIR(Model):
 
             x_tm1, _ = input
 
+            # params_t = {}
 
-            # TODO: change this code to reflect multiple changing parameters. Probably all changing parameters in self.params should be fed as a matrix?
-            # this is just an example on how the function could be called
-            # params_t = self.__choose_param(t, [self.params['key'] for key in self.change_par_keys], T)
+            # # initialize a new dictionary
+            # params_t = self.__choose_param(t, self.cpts, [self.params[key] for key in self.change_par_keys], T)
 
-            # for now this only work with the beta
-            params_t = self.__choose_param(t, self.params['beta'], T)
+            
+            params_t = self.__choose_param(t, self.cpts, self.params['beta'], T)
 
+
+            # TODO: change this code to reflect multiple changing parameters
             x_t = self.__SIR_step_t(params_t, x_tm1)
             y_t = self.__SIR_observe_t(x_t)
 
             return x_t, y_t
 
         X, Y = tf.scan(body, tf.range(0, T), initializer = (x_0, y_0))
+
+        # TODO: Question, should we be 
+        # re-initializing the parameters to zero at the end of the simulations
+        # THIS IS TO AVOID CONTAMINATIONS 
+        # self.params = {}
 
         return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
     
@@ -177,5 +184,6 @@ if __name__ == "__main__":
     print(
         p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
         + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="Y Change")
         + p.theme_bw()  
     )
