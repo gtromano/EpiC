@@ -1,0 +1,172 @@
+---
+title: "SIR Model Simulation"
+format: 
+  html:
+    embed-resources: True
+editor: visual
+jupyter: python3
+---
+
+```{python}
+from Scripts.model import SIR
+import numpy as np
+```
+
+
+### Interface introduction
+
+The idea is that for each model we provide guidance as a dictionary.
+This dictionary will provide both the key of the parameter (and we might want to do checks on those)
+and either the value, or if the parameter is changing or just stationary.
+
+For example:
+
+```{python}
+# Define the parameters for the test
+parameters_test = {
+    "p1" : True,    # changes and is estimated
+    "p2" : True,    # changes and is estimated
+    "p3" : 456,     # is known and given
+    "p4" : False,   # stationary and is estimated
+    "p5" : True,    # changes and is estimated
+    "p6" : False    # stationary and is estimated
+}
+
+# Create a SIR model with the defined parameters
+test = SIR(parameters_test, 12345)
+
+# Print the keys used to access the dictionary of parameters "params"
+print(test.change_par_keys)
+print(test.statio_par_keys)
+print(test.known_par_keys)
+```
+
+
+## Code for simulations
+
+Now in case of the simulations, *all parameters are known*, but some are changing. Hence, in this specific case, for the interface, we provide a list of parameters that are known, and we mention which ones we intend to be changing. 
+
+Let's try to recreate the simulation with just the changing beta, as done in the previous markdown. For the initial parameters list, we would do:
+
+```{python}
+# Define the parameters for the simulation
+parameters_sim = {
+    "p_0"    : [0.99, 0.01, 0.0],
+    "q"     : [0.0, 0.1, 0.0],
+    "gamma" : 0.1,
+    "beta"  : True
+}
+
+# Create a new model for the simulation
+sim_model = SIR(parameters_sim, N=10000)
+```
+
+Small parenthesis: in case we want to estimate the beta, once we will write the estimation code, in theory we could try with `epic(model, ...)` to estimate the parameters that need to be estimated. This is how I expect the interface to work. 
+
+But in this case, we just want to simulate from the model, therefore we need to run the `model.simulate()` method to provide the **known** changepoints and segmentwise parameter values. 
+
+These can be specified again via an additional dictionary:
+
+```{python warnings=F}
+# Define the changing parameters that do not need to be estimated
+changing_params_sim = {
+    "beta" :[.2, .05, .5]
+}
+
+# Run the simulation
+X_change, Y_change = sim_model.simulate(
+  change_param_values=changing_params_sim,
+  cpts=[30, 100],
+  T = 200)
+
+```
+
+And we see, once plotting, that we have the same result as in the past time:
+
+```{python warnings=F}
+# Import necessary libraries
+import pandas as pd
+import plotnine as p
+
+# Create a dataframe with the simulation results
+df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+
+# Plot the results
+print(
+    p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    + p.geom_line(color="red")
+    + p.labs(title="", x="Time Steps", y="Y Change")
+    + p.theme_bw()  
+)
+```
+
+
+**The key thing** in my opinion is that the user should never see a tensorflow object, or build a tensorflow object themselves. 
+You can see in the code of `model.py` how I am basically initializing the tensors under the hood using the parameter guidance dictionaries, and storing the tensorflow objects in the `params` member of the model, the main dictionary. Happy to explain the code in detail over a call or meeting. 
+
+### Additional simulations examples:
+
+Now, to give more examples, let's try just a change in gamma:
+
+```{python warnings=F}
+# Define the parameters for the simulation
+parameters_sim = {
+    "p_0"    : [0.99, 0.01, 0.0],
+    "q"     : [0.0, 0.1, 0.0],
+    "gamma" : True,
+    "beta"  : 0.1
+}
+
+# Create a new model for the simulation
+sim_model = SIR(parameters_sim, N=10000)
+
+# Define the changing parameters that do not need to be estimated
+changing_params_sim = {
+    "gamma" :[.3, 0.05, .5]
+}
+
+# Run the simulation
+X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+
+# Plot the results
+df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+print(
+    p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    + p.geom_line(color="red")
+    + p.labs(title="", x="Time Steps", y="Y Change")
+    + p.theme_bw()  
+)
+```
+
+In the final simulation, we have a change in both gamma and beta.
+
+```{python warnings=F}
+# Define the parameters for the simulation
+parameters_sim = {
+    "p_0"    : [0.99, 0.01, 0.0],
+    "q"     : [0.0, 0.1, 0.0],
+    "gamma" : True,  # both gamma and 
+    "beta"  : True   # beta are changing, so both True
+}
+
+# Create a new model for the simulation
+sim_model = SIR(parameters_sim, N=10000)
+
+# Define the changing parameters that do not need to be estimated
+changing_params_sim = {
+    "gamma" :[.3, 0.05, .5],
+    "beta" :[.2, .05, .5]
+}
+
+# Run the simulation
+X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+
+# Plot the results
+df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+print(
+    p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    + p.geom_line(color="red")
+    + p.labs(title="", x="Time Steps", y="Y Change")
+    + p.theme_bw()  
+)
+```

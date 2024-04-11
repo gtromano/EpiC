@@ -113,7 +113,7 @@ class SIR(Model):
         for key in self.known_par_keys:
             self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32) 
 
-    @tf.function(jit_compile=True)
+    @tf.function(jit_compile=True, reduce_retracing=True)
     def simulate(self, change_param_values, cpts, T):
 
         # initializing the known parameters
