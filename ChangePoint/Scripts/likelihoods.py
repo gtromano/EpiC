@@ -121,3 +121,13 @@ if __name__ == "__main__":
 
     my_pal = PAL()
     my_pal.evaluate(new_model, Y_change, cpts)
+
+
+    # gradient
+    with tf.GradientTape() as g:
+        for key in new_model.change_par_keys:
+            g.watch(new_model.params[key])
+
+        loss = -my_pal.evaluate(new_model, Y_change, cpts)
+
+    g.gradient(loss, [new_model.params[key] for key in new_model.change_par_keys])
