@@ -1,0 +1,123 @@
+import numpy as np
+import tensorflow as tf
+import tensorflow_probability as tfp
+
+
+# parent likelihood class
+class Likelihood():
+    def __init__(self) -> None:
+        pass
+
+class PAL(Likelihood):
+    def __init__(self) -> None:
+        super().__init__()
+    
+    # TODO: enforce that model is typed as Model
+    def evaluate(self, model, y, cpts):
+
+        T = tf.shape(y)[0]
+        
+        lambda_0 = model.N * model.params["p_0"]
+        initial_likelihood = tf.zeros(tf.shape(lambda_0)[:-1])
+
+        def body(input, t):
+
+            lambda_tm1, _ = input
+
+#            beta_t = choose_beta(t, cpts, betas, T)
+
+            # model.K() # call the parameters by self.beta etc etc
+            K_lambda_tm1 = model.K_SIR(lambda_tm1, t, T, cpts)
+            lambda_t_tm1 = self.__poisson_prediction(lambda_tm1, K_lambda_tm1)
+
+            lambda_t, log_likelihood_increment = self.__poisson_update(lambda_t_tm1, model.params["q"], y[t,...])
+
+            return lambda_t, log_likelihood_increment
+
+        _, LogLike = tf.scan(body, tf.range(0, T), initializer = (lambda_0, initial_likelihood))
+
+        return tf.reduce_sum(LogLike, axis =0)
+    
+
+    def __poisson_prediction(self, lambda_tm1, K_lambda_tm1):
+        return tf.einsum("pi,pij->pj", lambda_tm1, K_lambda_tm1)
+    
+    def __poisson_update(self, lambda_t_tm1, q, y_t):
+        
+        lambda_t = y_t + (1 - q)*lambda_t_tm1
+
+        mu_t = q*lambda_t_tm1
+
+        mask = tf.cast(tf.logical_and(y_t==0, mu_t==0), dtype = tf.float32)
+
+        poisson_loglikelihood = tfp.distributions.Poisson( rate = mu_t + mask).log_prob(y_t) + mask 
+
+        loglikelihood_increment = tf.reduce_sum(poisson_loglikelihood, axis = -1)
+
+        return lambda_t, loglikelihood_increment
+   
+
+    
+
+if __name__ == "__main__":
+    from model import SIR
+
+    parameters_sim = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : True,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+        # creating a new model for the simulation
+    sim_model = SIR(parameters_sim, N=10000)
+
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    changing_params_sim = {
+        "gamma" :[.3, 0.05, .5],
+        "beta" :[.2, .05, .5]
+    }
+
+    X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+
+    import pandas as pd
+    import plotnine as p
+
+    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="Y Change")
+        + p.theme_bw()  
+    )
+
+
+    ### new model 
+    parameters_sim = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : True,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    changing_params_keys = {
+        "gamma" :[.3, 0.5, .05],  # SHIT PARAMETERS TO GET A BAD FIT
+        "beta" :[.2, .5, .05]     # SHIT PARAMETERS TO GET A BAD FIT
+    }
+
+    # creating a new model for the simulation
+    new_model = SIR(parameters_sim, N=10000)
+    # new_model.known_params_init()
+
+    cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)
+
+    # this will be sorted somehow in the model later on
+    for key in changing_params_keys:
+        print(key)
+        new_model.params[key] = tf.convert_to_tensor([changing_params_keys[key]], dtype = tf.float32)
+
+    my_pal = PAL()
+    my_pal.evaluate(new_model, Y_change, cpts)

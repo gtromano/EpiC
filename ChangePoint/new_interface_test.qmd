@@ -12,12 +12,9 @@ from Scripts.model import SIR
 import numpy as np
 ```
 
-
 ### Interface introduction
 
-The idea is that for each model we provide guidance as a dictionary.
-This dictionary will provide both the key of the parameter (and we might want to do checks on those)
-and either the value, or if the parameter is changing or just stationary.
+The idea is that for each model we provide guidance as a dictionary. This dictionary will provide both the key of the parameter (and we might want to do checks on those) and either the value, or if the parameter is changing or just stationary.
 
 For example:
 
@@ -41,10 +38,9 @@ print(test.statio_par_keys)
 print(test.known_par_keys)
 ```
 
-
 ## Code for simulations
 
-Now in case of the simulations, *all parameters are known*, but some are changing. Hence, in this specific case, for the interface, we provide a list of parameters that are known, and we mention which ones we intend to be changing. 
+Now in case of the simulations, *all parameters are known*, but some are changing. Hence, in this specific case, for the interface, we provide a list of parameters that are known, and we mention which ones we intend to be changing.
 
 Let's try to recreate the simulation with just the changing beta, as done in the previous markdown. For the initial parameters list, we would do:
 
@@ -61,9 +57,9 @@ parameters_sim = {
 sim_model = SIR(parameters_sim, N=10000)
 ```
 
-Small parenthesis: in case we want to estimate the beta, once we will write the estimation code, in theory we could try with `epic(model, ...)` to estimate the parameters that need to be estimated. This is how I expect the interface to work. 
+Small parenthesis: in case we want to estimate the beta, once we will write the estimation code, in theory we could try with `epic(model, ...)` to estimate the parameters that need to be estimated. This is how I expect the interface to work.
 
-But in this case, we just want to simulate from the model, therefore we need to run the `model.simulate()` method to provide the **known** changepoints and segmentwise parameter values. 
+But in this case, we just want to simulate from the model, therefore we need to run the `model.simulate()` method to provide the **known** changepoints and segmentwise parameter values.
 
 These can be specified again via an additional dictionary:
 
@@ -100,9 +96,7 @@ print(
 )
 ```
 
-
-**The key thing** in my opinion is that the user should never see a tensorflow object, or build a tensorflow object themselves. 
-You can see in the code of `model.py` how I am basically initializing the tensors under the hood using the parameter guidance dictionaries, and storing the tensorflow objects in the `params` member of the model, the main dictionary. Happy to explain the code in detail over a call or meeting. 
+**The key thing** in my opinion is that the user should never see a tensorflow object, or build a tensorflow object themselves. You can see in the code of `model.py` how I am basically initializing the tensors under the hood using the parameter guidance dictionaries, and storing the tensorflow objects in the `params` member of the model, the main dictionary. Happy to explain the code in detail over a call or meeting.
 
 ### Additional simulations examples:
 

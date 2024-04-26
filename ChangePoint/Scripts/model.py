@@ -10,20 +10,59 @@ class Model():
 
 # inherited model childer (SIR)
 class SIR(Model):
+
+    '''
+    params is the dictionary of all the model parameters. 
+    Those are accessed through some keys, that will be stored in lists according to the 
+    guidance on each parameter. 
+
+    e.g. model.params[YOUR_KEY_HERE]
+
+    Known stationary parameter keys are in known_par_keys
+    unknown stationary parameter keys are in statio_par_keys
+    unknown changing parameter keys are in change_par_keys
+
+    ** special case ** 
+    in case of a simulation, where we have known changing parameter keys, those will 
+    be obtained from the function model.simulate() directly, through argument change_param_values
+
+    NOTE: Use python 3.10 as from 3.10 dictionary are ordered and implemented as hash table, so O(1)
+    access.
+    You can think of a dictionary as an s4 class, or an enviroment in R (hash tables too)
+
+
+    SIR parameters keys and parameters type:
+    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
+    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
+    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
+    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
+
+    TODO: write a function that checks all were fed in a way or another
+
+    '''
+
     def __init__(self, parameters_guidance, N) -> None:
+        super().__init__()
         self.params_guidance = parameters_guidance
         self.change_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is True]  
         self.statio_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is False]
         self.known_par_keys =  [key for key, guidance in parameters_guidance.items() if not isinstance(guidance, bool)]
         self.params = {}        # in this dictionary we store the model parameters - use keys as above
-        self.N = N
-        self.cpts = None # list of confirmed changepoints in the model (e.g. for simulation)
+        self.N = N # population size
+        self.sim_cpts = None # list of confirmed changepoints in the model (e.g. for simulation)
+        self.__init_parameters()
 
-    
-    def init_parameter():
-        # this function should initialize the parameters as tensorflow objects
-        pass
-    
+ 
+    def __known_params_init(self):
+        for key in self.known_par_keys:
+            self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32) 
+
+    def __init_parameters(self):
+        # initializing known parameters
+        self.__known_params_init()
+        # initializing unkown parameters
+        # TODO: to write
+
     ## IMPORTANT: I am definitiong internal methods with two underscores
     # those are the ones that the user should not see
 
@@ -54,18 +93,19 @@ class SIR(Model):
 
         return tf.reduce_sum(change_param*tf.cast(mask, dtype = tf.float32), axis =1)
 
-    def __K_SIR(self, x, t, T):
+    def K_SIR(self, x, t, T, cpts):
         
         N = tf.reduce_sum(x, axis = -1)
 
         if self.params_guidance["beta"] is True:
-            beta_t = self.__choose_param(t, self.cpts, self.params['beta'], T)
+            # TODO: figure out WHY THE FUCK we need the capital T 
+            beta_t = self.__choose_param(t, cpts, self.params['beta'], T)
             prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_t, x[...,1]/N))
         else:
             prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", self.params['beta'], tf.ones(tf.shape(x[...,1]))))
 
         if self.params_guidance["gamma"] is True:
-            gamma_t = self.__choose_param(t, self.cpts, self.params['gamma'], T)
+            gamma_t = self.__choose_param(t, cpts, self.params['gamma'], T)
             prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, x[...,1]/N))
         else:
             prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", self.params['gamma'], tf.ones(tf.shape(x[...,1]))))
@@ -87,7 +127,7 @@ class SIR(Model):
     
     def __SIR_step_t(self, x_tm1, t, T):
         
-        K_tm1 = self.__K_SIR(x_tm1, t, T)
+        K_tm1 = self.K_SIR(x_tm1, t, T, self.sim_cpts)
 
         multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
 
@@ -98,7 +138,7 @@ class SIR(Model):
     def __SIR_observe_t(self, x_t):
 
         if self.params_guidance["q"] is True:
-            # TODO ##gamma_t = self.__choose_param(t, self.cpts, self.params['gamma'], T)
+            # TODO ##gamma_t = self.__choose_param(t, self.sim_cpts, self.params['gamma'], T)
             # LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA - LORENZO FIXA QUESTA ROBA
             # prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, x[...,1]/N))
             pass
@@ -109,22 +149,19 @@ class SIR(Model):
 
         return emission_distribution.sample()
 
-    def __known_params_init(self):
-        for key in self.known_par_keys:
-            self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32) 
-
-    @tf.function(jit_compile=True, reduce_retracing=True)
+    # TODO: to remove after development AND INFORM USER
+    # @tf.function(jit_compile=True, reduce_retracing=True)
     def simulate(self, change_param_values, cpts, T):
 
         # initializing the known parameters
-        self.__known_params_init()
+        # self.__known_params_init()
         
-        # initializing the changing parameters values (TODO: Extend to multiple changing parameters)
+        # initializing the changing parameters values 
         for key in self.change_par_keys:
             self.params[key] = tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32)
         
-        # initializing the changepoint list
-        self.cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
+        # initializing the simulation changepoint list
+        self.sim_cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
 
         x_0 = self.__SIR_step_0()
         y_0 = -10*tf.ones(tf.shape(x_0))
@@ -147,7 +184,16 @@ class SIR(Model):
         # self.params = {}
 
         return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
-    
+
+
+
+
+
+
+
+
+
+     
 if __name__ == "__main__":
     parameters_test = {
         "p1" : True,    # changes and is estimated
@@ -167,68 +213,68 @@ if __name__ == "__main__":
 
     ### OLD SIMULATION ###
 
-    ### trying to recreate the simulation with just the changing beta
-    parameters_sim = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
-        "gamma" : 0.1,
-        "beta"  : True
-    }
+    # ### trying to recreate the simulation with just the changing beta
+    # parameters_sim = {
+    #     "p_0"    : [0.99, 0.01, 0.0],
+    #     "q"     : [0.0, 0.1, 0.0],
+    #     "gamma" : 0.1,
+    #     "beta"  : True
+    # }
 
-    # creating a new model for the simulation
-    sim_model = SIR(parameters_sim, N=10000)
+    # # creating a new model for the simulation
+    # sim_model = SIR(parameters_sim, N=10000)
 
-    # this bit is just for the changing parameters that do not need to be estimated
-    # since they're given for the simulation
-    changing_params_sim = {
-        "beta" :[.2, .05, .5]
-    }
+    # # this bit is just for the changing parameters that do not need to be estimated
+    # # since they're given for the simulation
+    # changing_params_sim = {
+    #     "beta" :[.2, .05, .5]
+    # }
 
-    X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+    # X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
 
-    import pandas as pd
-    import plotnine as p
+    # import pandas as pd
+    # import plotnine as p
 
-    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    print(
-        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-        + p.geom_line(color="red")
-        + p.labs(title="", x="Time Steps", y="Y Change")
-        + p.theme_bw()  
-    )
+    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    # print(
+    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    #     + p.geom_line(color="red")
+    #     + p.labs(title="", x="Time Steps", y="Y Change")
+    #     + p.theme_bw()  
+    # )
 
-    ### NEW SIMULATION ###
-    # just change in gamma
+    # ### NEW SIMULATION ###
+    # # just change in gamma
     
-    ### trying to recreate the simulation with just the changing beta
-    parameters_sim = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
-        "gamma" : True,
-        "beta"  : 0.1
-    }
+    # ### trying to recreate the simulation with just the changing beta
+    # parameters_sim = {
+    #     "p_0"    : [0.99, 0.01, 0.0],
+    #     "q"     : [0.0, 0.1, 0.0],
+    #     "gamma" : True,
+    #     "beta"  : 0.1
+    # }
 
-    # creating a new model for the simulation
-    sim_model = SIR(parameters_sim, N=10000)
+    # # creating a new model for the simulation
+    # sim_model = SIR(parameters_sim, N=10000)
 
-    # this bit is just for the changing parameters that do not need to be estimated
-    # since they're given for the simulation
-    changing_params_sim = {
-        "gamma" :[.3, 0.05, .5]
-    }
+    # # this bit is just for the changing parameters that do not need to be estimated
+    # # since they're given for the simulation
+    # changing_params_sim = {
+    #     "gamma" :[.3, 0.05, .5]
+    # }
 
-    X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+    # X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
 
-    import pandas as pd
-    import plotnine as p
+    # import pandas as pd
+    # import plotnine as p
 
-    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    print(
-        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-        + p.geom_line(color="red")
-        + p.labs(title="", x="Time Steps", y="Y Change")
-        + p.theme_bw()  
-    )
+    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    # print(
+    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    #     + p.geom_line(color="red")
+    #     + p.labs(title="", x="Time Steps", y="Y Change")
+    #     + p.theme_bw()  
+    # )
 
     ### CHANGE IN BOTH GAMMA AND BETA ###
 

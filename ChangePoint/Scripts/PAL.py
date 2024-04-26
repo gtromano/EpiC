@@ -19,7 +19,8 @@ def poisson_update(lambda_t_tm1, q, y_t):
 
     return lambda_t, loglikelihood_increment
 
-# PAL(cpts, y_1t, model, n_side_iterations)
+
+# my_PAL.evaluate(model, y, cpts)
 @tf.function
 def PAL(N, p_0, cpts, betas, gamma, q, y_1t):
     
