@@ -1,6 +1,6 @@
 import tensorflow as tf
 
-def GLR(tau_candidate, y_rw, optimizer, model):
+def GLR(tau_candidate, y_rw, likelihood, model):
 
     # TODO: This function will be our GLR, in the paper, line 5, something alongside the lines of:
     ### model.reset_param()
@@ -12,13 +12,13 @@ def GLR(tau_candidate, y_rw, optimizer, model):
     #tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
     pass
 
-def epic(y, model, thres = model.estimate_thres(), win_size, optimizer = PAL):
+def epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = model.estimate_thres(), win_size, likelihood = PAL):
 
     T = tf.shape(y)[0]
 
     tau  = []
 
-
+    model = Model(parameter_guidance)
     # this initialize all parameters TO BE ESTIMATED
     model.sampling()
 
@@ -55,3 +55,26 @@ def epic(y, model, thres = model.estimate_thres(), win_size, optimizer = PAL):
             model.reject_change(iteration_params)
                 
     return tau, model.summarise()
+
+
+if __name__ == "__main__":
+
+    parameters_guidance = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : True,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+    
+    epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, 50, likelihood = PAL)
+
+
+
+    parameters_guidance = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : False,
+        "gamma" : True,  
+        "beta"  : True 
+    }
+    
+    epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, 50, likelihood = PAL)

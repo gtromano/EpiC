@@ -55,7 +55,13 @@ class SIR(Model):
  
     def __known_params_init(self):
         for key in self.known_par_keys:
-            self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32) 
+            self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32)
+    
+    def __statio_params_init(self):
+        pass
+
+    def __change_params_init(self):
+        pass
 
     def __init_parameters(self):
         # initializing known parameters
