@@ -27,7 +27,7 @@ class PAL(Likelihood):
 #            beta_t = choose_beta(t, cpts, betas, T)
 
             # model.K() # call the parameters by self.beta etc etc
-            K_lambda_tm1 = model.K_SIR(lambda_tm1, t, T, cpts)
+            K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             lambda_t_tm1 = self.__poisson_prediction(lambda_tm1, K_lambda_tm1)
 
             lambda_t, log_likelihood_increment = self.__poisson_update(lambda_t_tm1, model.params["q"], y[t,...])
@@ -55,9 +55,35 @@ class PAL(Likelihood):
         loglikelihood_increment = tf.reduce_sum(poisson_loglikelihood, axis = -1)
 
         return lambda_t, loglikelihood_increment
-   
 
-    
+
+    @tf.function(jit_compile=True)
+    def __compute_gradient(self, model, y, cpts):
+
+        keys_for_gradient = model.change_par_keys + model.statio_par_keys
+
+        with tf.GradientTape() as g:
+            # for key in keys_for_gradient:
+            #     g.watch(model.params[key])
+            loss = -self.evaluate(model, y, cpts)
+
+        return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
+
+    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 500):
+
+        keys_for_gradient = model.change_par_keys + model.statio_par_keys
+
+        for key in keys_for_gradient:
+            model.params[key] = tf.Variable(model.params[key])
+        
+        loss_history = []
+
+        for iteration in range(n_grad_steps):
+            loss, gradients = self.__compute_gradient(model, y, cpts)
+            loss_history.append(loss)
+            optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
+
+        return loss_history
 
 if __name__ == "__main__":
     from model import SIR
@@ -83,14 +109,15 @@ if __name__ == "__main__":
 
     import pandas as pd
     import plotnine as p
+    import time
 
-    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    print(
-        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-        + p.geom_line(color="red")
-        + p.labs(title="", x="Time Steps", y="Y Change")
-        + p.theme_bw()  
-    )
+    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    # print(
+    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+    #     + p.geom_line(color="red")
+    #     + p.labs(title="", x="Time Steps", y="Y Change")
+    #     + p.theme_bw()  
+    # )
 
 
     ### new model 
@@ -122,30 +149,46 @@ if __name__ == "__main__":
     my_pal = PAL()
     my_pal.evaluate(new_model, Y_change, cpts)
 
-    import time
+    my_loss = my_pal.optimise_params(new_model, Y_change, cpts)
+    print(my_loss)
 
-    # gradient
-    start = time.time()
-    with tf.GradientTape() as g:
-        for key in new_model.change_par_keys:
-            g.watch(new_model.params[key])
+    import matplotlib.pyplot as plt
+    plt.plot(my_loss)
 
-        loss = -my_pal.evaluate(new_model, Y_change, cpts)
-    time.time() - start
+    print(new_model.params)
 
-    start = time.time()
-    g.gradient(loss, [new_model.params[key] for key in new_model.change_par_keys])
-    time.time() - start
 
-    ## the tape works on all parameters too!
-    start = time.time()
-    with tf.GradientTape() as g:
-        for key in new_model.params: # all params keys
-            g.watch(new_model.params[key])
+    # # gradient
+    # start = time.time()
+    # with tf.GradientTape() as g:
+    #     for key in new_model.change_par_keys:
+    #         g.watch(new_model.params[key])
 
-        loss = -my_pal.evaluate(new_model, Y_change, cpts)
-    time.time() - start
+    #     loss = -my_pal.evaluate(new_model, Y_change, cpts)
+    # time.time() - start
 
-    start = time.time()
-    g.gradient(loss, [new_model.params[key] for key in new_model.change_par_keys])
-    time.time() - start
+    # start = time.time()
+    # print(g.gradient(loss, [new_model.params[key] for key in new_model.change_par_keys]))
+    # time.time() - start
+
+    # keys_for_gradient___ = new_model.change_par_keys + new_model.statio_par_keys
+
+
+    # for key in keys_for_gradient___:
+    #     new_model.params[key] = tf.Variable(new_model.params[key])
+
+    # print(new_model.params)
+
+    # # equivalent
+    # #start = time.time()
+    # #print(my_pal.compute_gradient(new_model, Y_change, cpts))
+    # #print(time.time() - start)
+
+    # # changing parameters and see if it works
+    # # optimizer
+    # optimizer = tf.keras.optimizers.Adam(learning_rate=0.1)
+    # loss, gradients = my_pal.compute_gradient(new_model, Y_change, cpts)
+
+    # optimizer.apply_gradients(zip(gradients, [new_model.params[key] for key in keys_for_gradient___]))
+    
+    # print(new_model.params)

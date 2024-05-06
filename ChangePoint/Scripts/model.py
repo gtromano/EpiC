@@ -93,7 +93,7 @@ class SIR(Model):
 
         return tf.reduce_sum(change_param*tf.cast(mask, dtype = tf.float32), axis =1)
 
-    def K_SIR(self, x, t, T, cpts):
+    def make_K(self, x, t, T, cpts):
         
         N = tf.reduce_sum(x, axis = -1)
 
@@ -127,7 +127,7 @@ class SIR(Model):
     
     def __SIR_step_t(self, x_tm1, t, T):
         
-        K_tm1 = self.K_SIR(x_tm1, t, T, self.sim_cpts)
+        K_tm1 = self.make_K(x_tm1, t, T, self.sim_cpts)
 
         multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
 
