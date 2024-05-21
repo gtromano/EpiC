@@ -24,7 +24,7 @@ class Model():
     You can think of a dictionary as an s4 class, or an enviroment in R (hash tables too)
     '''
 
-    def __init__(self, parameters_guidance, N, mode = "estimation") -> None:
+    def __init__(self, parameters_guidance, N, mode = "estimate") -> None:
         self.mode = mode
         self.params_guidance = parameters_guidance
         self.change_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is True]  
@@ -32,24 +32,13 @@ class Model():
         self.known_par_keys =  [key for key, guidance in parameters_guidance.items() if not isinstance(guidance, bool)]
         self.params = {}        # in this dictionary we store the model parameters - use keys as above
         self.N = N # population size
-        self.__init_parameters()
+        self.__known_params_init()
 
 
     def __known_params_init(self):
         for key in self.known_par_keys:
             self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32)
     
-    def __statio_params_init(self):
-        pass
-
-    def __change_params_init(self):
-        pass
-
-    def __init_parameters(self):
-        # initializing known parameters
-        self.__known_params_init()
-        # initializing unkown parameters
-        # TODO: to write
 
     def choose_param(self, t, cpts, change_param, T):
 
@@ -78,11 +67,25 @@ class SIR(Model):
         super().__init__(parameters_guidance, N, mode)
 
  
-    def __sampling(self):
-        # TODO: patrams init, used to be:
-        # for any param, param = model.sampling(...)
-        #beta = PAL_sampling(2)
-        pass
+    def init_unknown_parameters(self):
+        # sampling the changing parameters
+        for key in self.change_par_keys:
+            if key == "beta" or key == "gamma":
+                rand_sample = tfp.distributions.Uniform(low = 0.0, high = 1.0).sample((1, 2))
+                self.params[key] = tf.convert_to_tensor(rand_sample)
+            else:
+                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
+        
+        # sampling the stationary parameters
+        for key in self.statio_par_keys:
+            if key == "beta" or key == "gamma":
+                rand_sample = tfp.distributions.Uniform(low = 0.0, high = 1.0).sample((1, 1))
+                self.params[key] = tf.convert_to_tensor(rand_sample)
+            else:
+                # TODO: LORENZO
+                # self.params[key] = SAMPLE P0 FROM MULTINOMIAL DISTIBUTION
+                pass
+            
 
 
     def __accept_change(self):

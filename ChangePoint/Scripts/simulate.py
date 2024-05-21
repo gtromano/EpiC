@@ -15,6 +15,15 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
     N is the population size
     '''
 
+    for key, value in parameters_guidance.items():
+        if isinstance(value, bool) and value is False:
+            print(f"Warning: Found False value for key '{key}'. Converting to True.")
+            parameters_guidance[key] = True
+        
+        if isinstance(value, bool) and value is True:
+            if len(change_param_values[key]) != len(cpts) + 1:
+                raise KeyError("Length of the parameter values for the changing parameter is not equal to the length of the segments (cpts + 1).")
+
     
     model = Model(parameters_guidance = parameters_guidance, N = N, mode = "simulate")
 
@@ -23,11 +32,6 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
     for key in model.change_par_keys:
         model.params[key] = tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32)
     
-    # TODO: check that all parameters were given and present in self.params as
-    # known. Move in the body of the model
-    if (model.mode == "simulate"):
-        pass
-
     # initializing the simulation changepoint tensor
     cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
 
@@ -47,6 +51,7 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
     return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
 
 if __name__ == "__main__":
+    
     ### CHANGE IN BOTH GAMMA AND BETA ###
 
     ### trying to recreate the simulation with just the changing beta

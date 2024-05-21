@@ -87,16 +87,17 @@ class PAL(Likelihood):
 
 if __name__ == "__main__":
     from model import SIR
+    from simulate import simulate
 
+    ### CHANGE IN BOTH GAMMA AND BETA ###
+
+    ### trying to recreate the simulation with just the changing beta
     parameters_sim = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
         "gamma" : True,  # both gamma and 
         "beta"  : True   # beta are changing, so both True
     }
-
-        # creating a new model for the simulation
-    sim_model = SIR(parameters_sim, N=10000)
 
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
@@ -105,7 +106,14 @@ if __name__ == "__main__":
         "beta" :[.2, .05, .5]
     }
 
-    X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
+    X_change, Y_change = simulate(
+        Model = SIR,
+        parameters_guidance = parameters_sim,
+        change_param_values=changing_params_sim,
+        cpts=[30, 100],
+        T = 200,
+        N = 10000)
+    
 
     import pandas as pd
     import plotnine as p
@@ -136,7 +144,7 @@ if __name__ == "__main__":
     }
 
     # creating a new model for the simulation
-    new_model = SIR(parameters_sim, N=10000)
+    new_model = SIR(parameters_sim, N=10000, mode="estimate")
     # new_model.known_params_init()
 
     cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)

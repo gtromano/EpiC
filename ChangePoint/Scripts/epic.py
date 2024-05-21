@@ -12,15 +12,16 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     #tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
     pass
 
-def epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = 9999, win_size, likelihood = PAL):
+def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 9999, win_size, likelihood = PAL):
 
     T = tf.shape(y)[0]
 
     tau  = []
 
-    model = Model(parameter_guidance)
-    # this initialize all parameters TO BE ESTIMATED
-    model.sampling()
+    model = Model(parameter_guidance, N, "estimate")
+
+    # randomly initialize all parameters to be estimated
+    model.init_unknown_parameters()
 
 
     left_window = 0
