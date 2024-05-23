@@ -18,11 +18,7 @@ def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 99
 
     tau  = []
 
-    model = Model(parameter_guidance, N, "estimate")
-
-    # randomly initialize all parameters to be estimated
-    model.init_unknown_parameters()
-
+    model = Model(parameter_guidance, N, None)
 
     left_window = 0
     right_window = win_size

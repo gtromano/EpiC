@@ -25,24 +25,19 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
                 raise KeyError("Length of the parameter values for the changing parameter is not equal to the length of the segments (cpts + 1).")
 
     
-    model = Model(parameters_guidance = parameters_guidance, N = N, mode = "simulate")
-
-    # TODO: move in the body of the model
-    # initializing the changing parameters values 
-    for key in model.change_par_keys:
-        model.params[key] = tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32)
+    model = Model(parameters_guidance = parameters_guidance, N = N, change_param_values = change_param_values)
     
     # initializing the simulation changepoint tensor
     cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
 
-    x_0 = model.SIR_step_0()
+    x_0 = model.step_0()
     y_0 = -10*tf.ones(tf.shape(x_0))
 
     def body(input, t):
 
         x_tm1, _ = input
-        x_t = model.SIR_step_t(x_tm1, t, T, cpts)
-        y_t = model.SIR_observe_t(x_t)
+        x_t = model.step_t(x_tm1, t, T, cpts)
+        y_t = model.observe_t(x_t)
 
         return x_t, y_t
 
@@ -51,22 +46,19 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
     return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
 
 if __name__ == "__main__":
-    
-    ### CHANGE IN BOTH GAMMA AND BETA ###
 
-    ### trying to recreate the simulation with just the changing beta
+    # no change
     parameters_sim = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
-        "gamma" : True,  # both gamma and 
-        "beta"  : True   # beta are changing, so both True
+        "gamma" : 0.1,  # both gamma and 
+        "beta"  : 0.2   # beta are changing, so both True
     }
 
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        "gamma" :[.3, 0.05, .5],
-        "beta" :[.2, .05, .5]
+        
     }
 
     X_change, Y_change = simulate(
@@ -79,6 +71,57 @@ if __name__ == "__main__":
 
     import pandas as pd
     import plotnine as p
+
+    df = pd.DataFrame({"time_steps": np.arange(0, 201), "X_change": X_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="X_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="X Change")
+        + p.theme_bw()  
+    )
+
+    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="Y Change")
+        + p.theme_bw()  
+    )
+
+
+    # change in beta and gamma
+    parameters_sim = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : True,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    changing_params_sim = {
+        'gamma' : [0.1, 0.15, .1],
+        'beta'  : [0.2, 0.1, 0.5]
+    }
+
+    X_change, Y_change = simulate(
+        Model = SIR,
+        parameters_guidance = parameters_sim,
+        change_param_values=changing_params_sim,
+        cpts=[30, 100],
+        T = 200,
+        N = 10000)
+
+    import pandas as pd
+    import plotnine as p
+
+    df = pd.DataFrame({"time_steps": np.arange(0, 201), "X_change": X_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="X_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="X Change")
+        + p.theme_bw()  
+    )
 
     df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
     print(

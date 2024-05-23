@@ -1,6 +1,4 @@
-import tensorflow as tf
-import tensorflow_probability as tfp
-import numpy as np
+from utils import *
 
 # parent model class
 class Model():
@@ -24,21 +22,15 @@ class Model():
     You can think of a dictionary as an s4 class, or an enviroment in R (hash tables too)
     '''
 
-    def __init__(self, parameters_guidance, N, mode = "estimate") -> None:
-        self.mode = mode
+    def __init__(self, parameters_guidance, N, change_param_values = None) -> None:
+        self.change_param_values = change_param_values
         self.params_guidance = parameters_guidance
         self.change_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is True]  
         self.statio_par_keys = [key for key, guidance in parameters_guidance.items() if guidance is False]
         self.known_par_keys =  [key for key, guidance in parameters_guidance.items() if not isinstance(guidance, bool)]
         self.params = {}        # in this dictionary we store the model parameters - use keys as above
         self.N = N # population size
-        self.__known_params_init()
 
-
-    def __known_params_init(self):
-        for key in self.known_par_keys:
-            self.params[key] = tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32)
-    
 
     def choose_param(self, t, cpts, change_param, T):
 
@@ -63,28 +55,62 @@ class SIR(Model):
 
     '''
 
-    def __init__(self, parameters_guidance, N, mode) -> None:
-        super().__init__(parameters_guidance, N, mode)
+    def __init__(self, parameters_guidance, N, change_param_values) -> None:
+        super().__init__(parameters_guidance, N, change_param_values)
+        self.__known_params_init()
+        if change_param_values is not None:
+            # here we are in the simulation case
+            self.__sim_parameter_init()
+        else:
+            # here we are in the estimation case
+            self.__init_unknown_parameters()
 
- 
-    def init_unknown_parameters(self):
+
+    def __known_params_init(self):
+        for key in self.known_par_keys:
+            if key == "beta" or key == "gamma":
+                self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            elif key == "q":
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            elif key == "p_0":
+                if np.sum(self.params_guidance[key]) != 1:
+                    raise KeyError("'p' vector needs to sum to 1")
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            else:
+                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
+
+    def __sim_parameter_init(self):
         # sampling the changing parameters
         for key in self.change_par_keys:
             if key == "beta" or key == "gamma":
-                rand_sample = tfp.distributions.Uniform(low = 0.0, high = 1.0).sample((1, 2))
-                self.params[key] = tf.convert_to_tensor(rand_sample)
+                self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
+            else:
+                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
+            
+
+ 
+    def __init_unknown_parameters(self):
+        # sampling the changing parameters
+        for key in self.change_par_keys:
+            if key == "beta" or key == "gamma":
+                # sample is drawn from a normal since it's on an unconstrained (log) scale
+                # 2 is for the pre-change and post-change param
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
         # sampling the stationary parameters
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
-                rand_sample = tfp.distributions.Uniform(low = 0.0, high = 1.0).sample((1, 1))
-                self.params[key] = tf.convert_to_tensor(rand_sample)
+                # sample is drawn from a normal since it's on an unconstrained (log) scale
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 1))
+            elif key == "q":
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+            elif key == "p_0":
+                # initializing giving more weight to the initial distibution
+                self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
             else:
-                # TODO: LORENZO
-                # self.params[key] = SAMPLE P0 FROM MULTINOMIAL DISTIBUTION
-                pass
+                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
             
 
 
@@ -102,20 +128,21 @@ class SIR(Model):
 
     def make_K(self, x, t, T, cpts):
         
-        N = tf.reduce_sum(x, axis = -1)
+        # x is the expected state
+        
+        norm_N = tf.reduce_sum(x, axis = -1)
 
         if self.params_guidance["beta"] is True:
-            # TODO: figure out WHY THE FUCK we need the capital T 
-            beta_t = self.choose_param(t, cpts, self.params['beta'], T)
-            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_t, x[...,1]/N))
+            beta_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta']), T)
+            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_t, x[...,1]/norm_N))
         else:
-            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", self.params['beta'], tf.ones(tf.shape(x[...,1]))))
+            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['beta']), x[...,1]/norm_N))
 
         if self.params_guidance["gamma"] is True:
-            gamma_t = self.choose_param(t, cpts, self.params['gamma'], T)
-            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, x[...,1]/N))
+            gamma_t = self.choose_param(t, cpts, tf.math.exp(self.params['gamma']), T)
+            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, tf.ones(tf.shape(x[...,1]))))
         else:
-            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", self.params['gamma'], tf.ones(tf.shape(x[...,1]))))
+            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['gamma']), tf.ones(tf.shape(x[...,1]))))
 
 
         prob_SI = tf.expand_dims(prob_SI, axis = -1)
@@ -128,11 +155,11 @@ class SIR(Model):
         return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
     
     # initial step of the SIR model
-    def SIR_step_0(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = self.params["p_0"])
+    def step_0(self):
+        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
         return X_0.sample()
     
-    def SIR_step_t(self, x_tm1, t, T, cpts):
+    def step_t(self, x_tm1, t, T, cpts):
         
         K_tm1 = self.make_K(x_tm1, t, T, cpts)
 
@@ -142,60 +169,12 @@ class SIR(Model):
 
         return tf.reduce_sum(Z_tm1_t, axis = -2)
 
-    def SIR_observe_t(self, x_t):
-
-        if self.params_guidance["q"] is True:
-            # TODO add a warning that this is not possible
-            pass
-        else:
-            q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), self.params["q"])
+    def observe_t(self, x_t):
+        q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), tf.math.sigmoid(self.params["q"]))
 
         emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
 
         return emission_distribution.sample()
-
-    # TODO: to remove after development AND INFORM USER
-    # @tf.function(jit_compile=True, reduce_retracing=True)
-
-    # def simulate(self, change_param_values, cpts, T):
-        
-    #     # initializing the changing parameters values 
-    #     for key in self.change_par_keys:
-    #         self.params[key] = tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32)
-        
-    #     # TODO: check that all parameters were given and present in self.params as
-    #     # known. 
-    #     if (self.mode == "simulate"):
-    #         pass
-
-    #     # initializing the simulation changepoint list
-    #     self.sim_cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
-
-    #     x_0 = self.__SIR_step_0()
-    #     y_0 = -10*tf.ones(tf.shape(x_0))
-
-    #     def body(input, t):
-
-    #         x_tm1, _ = input
-        
-    #         # TODO: change this code to reflect multiple changing parameters
-    #         x_t = self.__SIR_step_t(x_tm1, t, T)
-    #         y_t = self.__SIR_observe_t(x_t)
-
-    #         return x_t, y_t
-
-    #     X, Y = tf.scan(body, tf.range(0, T), initializer = (x_0, y_0))
-
-    #     # TODO: Question, should we be 
-    #     # re-initializing the parameters to zero at the end of the simulations
-    #     # THIS IS TO AVOID CONTAMINATIONS 
-    #     # self.params = {}
-
-    #     return tf.concat((tf.expand_dims(x_0, axis = 0), X), axis = 0), Y
-
-
-
-
 
 
      
