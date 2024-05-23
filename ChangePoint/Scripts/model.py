@@ -130,17 +130,16 @@ class SIR(Model):
         #     self.params[key] = self.params[key]*tf.ones((length_window, 1))
                     
 
-
-
-
-
-
-    def __accept_change(self):
-        # TODO : this function updates the estimated parameters up to the previous iteration
+    def accept_change(self, index_hat):
+        # this function updates the estimated parameters up to the previous iteration
         # in case a change is detected, e.g.
-        # beta = tf.concat((beta, beta[-1:]), axis = 0)
-        # beta_no_chage = beta
-        pass
+        # TODO: check the dimention of the output optimsed parameters
+        for key in self.change_par_keys:
+            param_hat = self.params[key][index_hat:(index_hat+1), :]
+            self.params[key] = tf.concat((param_hat, param_hat[:, -1:]), axis = 1)
+        
+        for key in self.statio_par_keys:
+            self.params[key] = self.params[key][index_hat:(index_hat+1), :]
 
     def __reject_change(self):
         # TODO : this function re-uses the estimated parameters for improving est on 

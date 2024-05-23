@@ -6,7 +6,15 @@ def GLR(tau_candidate, y_rw, likelihood, model):
 
     loss = my_optim.optimise_params(model, y_rw, tau_candidate)
 
-    my_optim.evaluate(model, y_rw, tau_candidate)
+    log_likelihoods = my_optim.evaluate(model, y_rw, tau_candidate)
+
+    calQ              = -(log_likelihoods[-1] - log_likelihoods)
+
+
+    # optim_params  = [tf.math.exp(log_beta[index_hat,:])]
+
+    return calQ
+
 
     #tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
     pass
@@ -34,24 +42,29 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
         else:
-
+            # TODO: See what to do here
+            model.init_parallel_parameters(length_window)
             # here we find the next
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        Q, iteration_params = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+        calQ = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+
+        index_hat = tf.math.argmax(calQ)
+        tau_star  = tau_candidate[index_hat,:]
+        Q         = calQ[index_hat]
 
         if Q > thres:
-            tau  = tau_candidate           
-            model.accept_change(iteration_params)
-            left_window   = tau_candidate[-1]
-            right_window  = tau_candidate[-1] + win_size
+            tau  = tau_star
+            model.accept_change(index_hat)            
+            left_window   = tau[-1]
+            right_window  = tau[-1] + win_size
             length_window = win_size
 
         else:
             right_window += win_size
             length_window += win_size
-            model.reject_change(iteration_params)
+            # model.reject_change(iteration_params)
                 
     return tau, model.summarise()
 
