@@ -17,7 +17,7 @@ class PAL(Likelihood):
 
         T = tf.shape(y)[0]
         
-        lambda_0 = model.N * model.params["p_0"]
+        lambda_0 = model.N * tf.math.sigmoid(model.params["p_0"])
         initial_likelihood = tf.zeros(tf.shape(lambda_0)[:-1])
 
         def body(input, t):
@@ -30,7 +30,7 @@ class PAL(Likelihood):
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             lambda_t_tm1 = self.__poisson_prediction(lambda_tm1, K_lambda_tm1)
 
-            lambda_t, log_likelihood_increment = self.__poisson_update(lambda_t_tm1, model.params["q"], y[t,...])
+            lambda_t, log_likelihood_increment = self.__poisson_update(lambda_t_tm1, tf.math.sigmoid(model.params["q"]), y[t,...])
 
             return lambda_t, log_likelihood_increment
 
@@ -63,13 +63,11 @@ class PAL(Likelihood):
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
         with tf.GradientTape() as g:
-            # for key in keys_for_gradient:
-            #     g.watch(model.params[key])
             loss = -self.evaluate(model, y, cpts)
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 
-    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 500):
+    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 2000):
 
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
@@ -102,8 +100,8 @@ if __name__ == "__main__":
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        "gamma" :[.3, 0.05, .5],
-        "beta" :[.2, .05, .5]
+        "gamma" :[.1, 0.15, .1],
+        "beta" :[.2, .1, .5]
     }
 
     X_change, Y_change = simulate(
@@ -118,14 +116,15 @@ if __name__ == "__main__":
     import pandas as pd
     import plotnine as p
     import time
+    import matplotlib.pyplot as plt
 
-    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    # print(
-    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-    #     + p.geom_line(color="red")
-    #     + p.labs(title="", x="Time Steps", y="Y Change")
-    #     + p.theme_bw()  
-    # )
+    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="Y Change")
+        + p.theme_bw()  
+    )
 
 
     ### new model 
@@ -136,34 +135,42 @@ if __name__ == "__main__":
         "beta"  : True   # beta are changing, so both True
     }
 
+
+
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
-    changing_params_keys = {
+    test_params_keys = {
         "gamma" :[.3, 0.5, .05],  # SHIT PARAMETERS TO GET A BAD FIT
         "beta" :[.2, .5, .05]     # SHIT PARAMETERS TO GET A BAD FIT
     }
 
     # creating a new model for the simulation
-    new_model = SIR(parameters_sim, N=10000, mode="estimate")
+    new_model = SIR(parameters_guidance=parameters_sim, N=10000, change_param_values = test_params_keys)
     # new_model.known_params_init()
-
+    new_model.params
     cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)
 
-    # this will be sorted somehow in the model later on
-    for key in changing_params_keys:
-        print(key)
-        new_model.params[key] = tf.convert_to_tensor([changing_params_keys[key]], dtype = tf.float32)
+    # # this will be sorted somehow in the model later on
+    # for key in changing_params_keys:
+    #     print(key)
+    #     new_model.params[key] = tf.convert_to_tensor([changing_params_keys[key]], dtype = tf.float32)
 
     my_pal = PAL()
     my_pal.evaluate(new_model, Y_change, cpts)
 
-    my_loss = my_pal.optimise_params(new_model, Y_change, cpts)
+    my_loss = my_pal.optimise_params(new_model, Y_change, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps=2000)
     print(my_loss)
 
-    import matplotlib.pyplot as plt
     plt.plot(my_loss)
+    plt.show()
 
-    print(new_model.params)
+    plt.plot(tf.stack(my_loss[-200:], axis = 0))
+    plt.show()
+
+    print("Real:", changing_params_sim["gamma"])
+    print(tf.exp(new_model.params['gamma']))
+    print("Real:", changing_params_sim["beta"])
+    print(tf.exp(new_model.params['beta']))
 
 
     # # gradient
