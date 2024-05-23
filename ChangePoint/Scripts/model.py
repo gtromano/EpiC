@@ -69,6 +69,7 @@ class SIR(Model):
     def __known_params_init(self):
         for key in self.known_par_keys:
             if key == "beta" or key == "gamma":
+                # TODO: add a check that the parameter guidance is of length 1
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
             elif key == "q":
                 self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
@@ -86,7 +87,6 @@ class SIR(Model):
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
-            
 
  
     def __init_unknown_parameters(self):
@@ -112,6 +112,27 @@ class SIR(Model):
             else:
                 raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
             
+    def init_parallel_parameters(self, length_window):
+
+        for key in self.params:
+            if (key == "beta" or key == "gamma") and (key in self.known_par_keys):
+                self.params[key] = self.params[key]*tf.ones((length_window))
+            else:
+                self.params[key] = self.params[key]*tf.ones((length_window, 1))
+
+        # for key in self.known_par_keys + self.statio_par_keys:
+        #     if key == "beta" or key == "gamma":
+        #         self.params[key] = self.params[key]*tf.ones((length_window))
+        #     elif key == "q" or key == "p_0":
+        #         self.params[key] = self.params[key]*tf.ones((length_window, 1))
+        
+        # for key in self.change_par_keys:
+        #     self.params[key] = self.params[key]*tf.ones((length_window, 1))
+                    
+
+
+
+
 
 
     def __accept_change(self):

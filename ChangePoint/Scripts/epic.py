@@ -2,17 +2,16 @@ import tensorflow as tf
 
 def GLR(tau_candidate, y_rw, likelihood, model):
 
-    # TODO: This function will be our GLR, in the paper, line 5, something alongside the lines of:
-    ### model.reset_param()
-    # beta = beta*tf.ones((length_window, 1))  
-    # p_0_multi   = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((length_window, 1))
-    # gamma_multi = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((length_window))
-    # q_multi     = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((length_window, 1))
-    ###
+    my_optim = likelihood()
+
+    loss = my_optim.optimise_params(model, y_rw, tau_candidate)
+
+    my_optim.evaluate(model, y_rw, tau_candidate)
+
     #tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
     pass
 
-def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 9999, win_size, likelihood = PAL):
+def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
 
     T = tf.shape(y)[0]
 
@@ -27,6 +26,9 @@ def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 99
     while right_window < T:
 
         if len(tau) == 0:
+            
+            # setting params to run in parallel over as many epidemics as the length of the window
+            model.init_parallel_parameters(length_window)
         
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
@@ -37,7 +39,7 @@ def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 99
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        Q, iteration_params = GLR(tau_candidate, y[0:(right_window),...], optimizer, model)
+        Q, iteration_params = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
 
         if Q > thres:
             tau  = tau_candidate           
@@ -56,22 +58,64 @@ def epic(y, N, Model = SIR, parameter_guidance = parameters_guidance, thres = 99
 
 if __name__ == "__main__":
 
+    from model import SIR
+    from likelihoods import PAL
+
+    import numpy as np
+    import pandas as pd
+    import plotnine as p
+    import matplotlib.pyplot as plt
+    from simulate import simulate
+
+    ### CHANGE IN BOTH GAMMA AND BETA ###
+
+    ### trying to recreate the simulation with just the changing beta
+    parameters_sim = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : .2,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    changing_params_sim = {
+        "beta" :[.3, .1, .5]
+    }
+
+    X_change, Y_change = simulate(
+        Model = SIR,
+        parameters_guidance = parameters_sim,
+        change_param_values=changing_params_sim,
+        cpts=[30, 100],
+        T = 200,
+        N = 10000)
+    
+    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
+    print(
+        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
+        + p.geom_line(color="red")
+        + p.labs(title="", x="Time Steps", y="Y Change")
+        + p.theme_bw()  
+    )
+
+    # first test run of epic
+
     parameters_guidance = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
-        "gamma" : True,  # both gamma and 
-        "beta"  : True   # beta are changing, so both True
-    }
-    
-    epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, 50, likelihood = PAL)
-
-
-
-    parameters_guidance = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : False,
-        "gamma" : True,  
+        "gamma" : .2, 
         "beta"  : True 
     }
     
-    epic(y, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, 50, likelihood = PAL)
+    epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
+
+    # # second test run of epic (gamma fixed but estimated) 
+    # parameters_guidance = {
+    #     "p_0"    : [0.99, 0.01, 0.0],
+    #     "q"     : [0.0, 0.1, 0.0],
+    #     "gamma" : False, 
+    #     "beta"  : True 
+    # }
+    
+    # epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)

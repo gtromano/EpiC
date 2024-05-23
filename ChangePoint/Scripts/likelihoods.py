@@ -135,8 +135,6 @@ if __name__ == "__main__":
         "beta"  : True   # beta are changing, so both True
     }
 
-
-
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     test_params_keys = {
@@ -149,11 +147,6 @@ if __name__ == "__main__":
     # new_model.known_params_init()
     new_model.params
     cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)
-
-    # # this will be sorted somehow in the model later on
-    # for key in changing_params_keys:
-    #     print(key)
-    #     new_model.params[key] = tf.convert_to_tensor([changing_params_keys[key]], dtype = tf.float32)
 
     my_pal = PAL()
     my_pal.evaluate(new_model, Y_change, cpts)
@@ -173,37 +166,88 @@ if __name__ == "__main__":
     print(tf.exp(new_model.params['beta']))
 
 
-    # # gradient
-    # start = time.time()
-    # with tf.GradientTape() as g:
-    #     for key in new_model.change_par_keys:
-    #         g.watch(new_model.params[key])
 
-    #     loss = -my_pal.evaluate(new_model, Y_change, cpts)
-    # time.time() - start
+    ####################################
+    ### MODEL MISSPECIFICATION ERROR ###
+    ####################################
 
-    # start = time.time()
-    # print(g.gradient(loss, [new_model.params[key] for key in new_model.change_par_keys]))
-    # time.time() - start
+    ### new model 
+    parameters_sim = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : .4,  # gamma is given
+        "beta"  : True   # beta are changing, so both True
+    }
 
-    # keys_for_gradient___ = new_model.change_par_keys + new_model.statio_par_keys
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    test_params_keys = {
+        "beta" :[.2, .5, .05]     # SHIT PARAMETERS TO GET A BAD FIT
+    }
+
+    # creating a new model for the simulation
+    new_model = SIR(parameters_guidance=parameters_sim, N=10000, change_param_values = test_params_keys)
+    # new_model.known_params_init()
+    new_model.params
+    cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)
+
+    my_pal = PAL()
+    my_pal.evaluate(new_model, Y_change, cpts)
+
+    my_loss = my_pal.optimise_params(new_model, Y_change, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps=2000)
+    print(my_loss)
+
+    plt.plot(my_loss)
+    plt.show()
+
+    plt.plot(tf.stack(my_loss[-200:], axis = 0))
+    plt.show()
+
+    print("Real:", changing_params_sim["gamma"])
+    print(tf.exp(new_model.params['gamma']))
+    print("Real:", changing_params_sim["beta"])
+    print(tf.exp(new_model.params['beta']))
 
 
-    # for key in keys_for_gradient___:
-    #     new_model.params[key] = tf.Variable(new_model.params[key])
+    ########################################
+    #### testing for an extra dimention ####
+    ########################################
+    ### new model 
+    parameters_sim = {
+        "p_0"    : [[0.99, 0.01, 0.0]],
+        "q"     : [[0.0, 0.1, 0.0]],
+        "gamma" : True,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
 
-    # print(new_model.params)
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    test_params_keys = {
+        "gamma" :[[.3, 0.5, .05]],  # SHIT PARAMETERS TO GET A BAD FIT
+        "beta" :[[.2, .5, .05]]     # SHIT PARAMETERS TO GET A BAD FIT
+    }
 
-    # # equivalent
-    # #start = time.time()
-    # #print(my_pal.compute_gradient(new_model, Y_change, cpts))
-    # #print(time.time() - start)
+    # creating a new model for the simulation
+    new_model = SIR(parameters_guidance=parameters_sim, N=10000, change_param_values = test_params_keys)
+    # new_model.known_params_init()
+    new_model.params
+    cpts = tf.convert_to_tensor(np.array([[30, 100]]), dtype = tf.int32)
 
-    # # changing parameters and see if it works
-    # # optimizer
-    # optimizer = tf.keras.optimizers.Adam(learning_rate=0.1)
-    # loss, gradients = my_pal.compute_gradient(new_model, Y_change, cpts)
+    my_pal = PAL()
+    my_pal.evaluate(new_model, Y_change, cpts)
 
-    # optimizer.apply_gradients(zip(gradients, [new_model.params[key] for key in keys_for_gradient___]))
-    
-    # print(new_model.params)
+    my_loss = my_pal.optimise_params(new_model, Y_change, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps=2000)
+    print(my_loss)
+
+    plt.plot(my_loss)
+    plt.show()
+
+    plt.plot(tf.stack(my_loss[-200:], axis = 0))
+    plt.show()
+
+    print("Real:", changing_params_sim["gamma"])
+    print(tf.exp(new_model.params['gamma']))
+    print("Real:", changing_params_sim["beta"])
+    print(tf.exp(new_model.params['beta']))
+
+
