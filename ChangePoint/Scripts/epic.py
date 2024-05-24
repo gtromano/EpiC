@@ -86,23 +86,25 @@ if __name__ == "__main__":
     parameters_sim = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
-        "gamma" : .2,  # both gamma and 
+        "gamma" : True,  # both gamma and 
         "beta"  : True   # beta are changing, so both True
     }
 
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        "beta" :[.3, .1, .5]
+        "gamma":[.2, .1, .1],
+        "beta" :[.25, .5, .5]
     }
 
     X_change, Y_change = simulate(
         Model = SIR,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[30, 100],
+        cpts=[50, 100],
         T = 200,
         N = 10000)
+    #TODO check with 100000 people as there might be a bug with the normalization of the lambdas?
     
     df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
     print(
@@ -117,14 +119,16 @@ if __name__ == "__main__":
     parameters_guidance = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
-        "gamma" : .2, 
+        "gamma" : True, 
         "beta"  : True 
     }
 
 
     # THIS IS THE SIMPLE ONE-CHANGE IMPLEMENTATION (SET THE WINDOW SIZE TO THE LENGTH OF DATA -1)
-    # epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=199, likelihood = PAL)
-
+    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=199, likelihood = PAL)
+    
+    print(change)
+    print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
     
     epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
 
