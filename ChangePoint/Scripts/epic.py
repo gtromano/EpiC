@@ -33,17 +33,17 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
 
     while right_window < T:
 
+        # setting params to run in parallel over as many epidemics as the length of the window
+        # TODO: check if we need to add any difference in case we do not detect a change (this was not in the previous version either)
+        model.init_parallel_parameters(length_window)
+
         if len(tau) == 0:
             
-            # setting params to run in parallel over as many epidemics as the length of the window
-            model.init_parallel_parameters(length_window)
         
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
         else:
-            # TODO: See what to do here
-            model.init_parallel_parameters(length_window)
             # here we find the next
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
@@ -66,7 +66,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
             length_window += win_size
             # model.reject_change(iteration_params)
                 
-    return tau, model.summarise()
+    return tau, model
 
 
 if __name__ == "__main__":
@@ -120,6 +120,11 @@ if __name__ == "__main__":
         "gamma" : .2, 
         "beta"  : True 
     }
+
+
+    # THIS IS THE SIMPLE ONE-CHANGE IMPLEMENTATION (SET THE WINDOW SIZE TO THE LENGTH OF DATA -1)
+    # epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=199, likelihood = PAL)
+
     
     epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
 
