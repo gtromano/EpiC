@@ -24,7 +24,6 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
     T = tf.shape(y)[0]
 
     tau  = []
-    tau_hist = np.array([])
 
     model = Model(parameter_guidance, N, None)
 
@@ -57,7 +56,6 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
 
         if Q > thres:
             tau  = tau_star
-            tau_hist = np.append(tau_hist, tau[-1])
             model.accept_change(index_hat) 
             left_window   = tau[-1]
             right_window  = tau[-1] + win_size
@@ -70,7 +68,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
                         
 
                 
-    return tau_hist, model
+    return tau, model
 
 
 if __name__ == "__main__":
@@ -98,7 +96,7 @@ if __name__ == "__main__":
     # since they're given for the simulation
     changing_params_sim = {
         'gamma' : [0.1, 0.15, .1],
-        'beta'  : [0.15, 0.1, 0.5]
+        'beta'  : [0.15, 0.05, 0.5]
     }
 
     X_change, Y_change = simulate(
@@ -135,7 +133,7 @@ if __name__ == "__main__":
     # print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
 
     # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION    
-    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
+    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=50, likelihood = PAL)
 
     print(change)
     print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
