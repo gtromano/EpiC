@@ -138,13 +138,12 @@ class SIR(Model):
             param_hat = self.params[key][index_hat:(index_hat+1), :]
             self.params[key] = tf.concat((param_hat, param_hat[:, -1:]), axis = 1)
         
-        for key in self.statio_par_keys:
+        for key in self.statio_par_keys + self.known_par_keys:
             self.params[key] = self.params[key][index_hat:(index_hat+1), :]
 
-    def __reject_change(self):
-        # TODO : this function re-uses the estimated parameters for improving est on 
-        # next iter in case a change is NOT detected (to write in full)
-        pass
+    def reject_change(self, index_hat):
+        for key in self.change_par_keys + self.known_par_keys:
+            self.params[key] = self.params[key][index_hat:(index_hat+1), :]
 
     def make_K(self, x, t, T, cpts):
         

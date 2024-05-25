@@ -56,8 +56,8 @@ class PAL(Likelihood):
 
         return lambda_t, loglikelihood_increment
 
-
-    @tf.function(jit_compile=True)
+    # added reduce retracing here
+    @tf.function(jit_compile=True, reduce_retracing=True)
     def __compute_gradient(self, model, y, cpts):
 
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
@@ -67,7 +67,8 @@ class PAL(Likelihood):
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 
-    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 2000):
+    # changed default optimiser to adam legacy
+    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.legacy.Adam(learning_rate=0.1), n_grad_steps = 2000):
 
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 

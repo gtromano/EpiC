@@ -24,6 +24,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
     T = tf.shape(y)[0]
 
     tau  = []
+    tau_hist = np.array([])
 
     model = Model(parameter_guidance, N, None)
 
@@ -56,17 +57,20 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
 
         if Q > thres:
             tau  = tau_star
-            model.accept_change(index_hat)            
+            tau_hist = np.append(tau_hist, tau[-1])
+            model.accept_change(index_hat) 
             left_window   = tau[-1]
             right_window  = tau[-1] + win_size
             length_window = win_size
 
         else:
+            model.reject_change(index_hat)
             right_window += win_size
             length_window += win_size
-            # model.reject_change(iteration_params)
+                        
+
                 
-    return tau, model
+    return tau_hist, model
 
 
 if __name__ == "__main__":
@@ -82,7 +86,7 @@ if __name__ == "__main__":
 
     ### CHANGE IN BOTH GAMMA AND BETA ###
 
-    ### trying to recreate the simulation with just the changing beta
+    # change in beta and gamma
     parameters_sim = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
@@ -93,15 +97,15 @@ if __name__ == "__main__":
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        "gamma":[.2, .1, .1],
-        "beta" :[.25, .5, .5]
+        'gamma' : [0.1, 0.15, .1],
+        'beta'  : [0.15, 0.1, 0.5]
     }
 
     X_change, Y_change = simulate(
         Model = SIR,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[50, 100],
+        cpts=[40, 100],
         T = 200,
         N = 10000)
     #TODO check with 100000 people as there might be a bug with the normalization of the lambdas?
@@ -124,13 +128,18 @@ if __name__ == "__main__":
     }
 
 
-    # THIS IS THE SIMPLE ONE-CHANGE IMPLEMENTATION (SET THE WINDOW SIZE TO THE LENGTH OF DATA -1)
-    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=199, likelihood = PAL)
+    # # THIS IS THE SIMPLE ONE-CHANGE IMPLEMENTATION (SET THE WINDOW SIZE TO THE LENGTH OF DATA -1)
+    # change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=199, likelihood = PAL)
     
+    # print(change)
+    # print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
+
+    # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION    
+    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
+
     print(change)
     print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
-    
-    epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
+
 
     # # second test run of epic (gamma fixed but estimated) 
     # parameters_guidance = {
