@@ -65,8 +65,9 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
             model.reject_change(index_hat)
             right_window += win_size
             length_window += win_size
-                        
-
+        
+    model.init_final_estimation()
+    calQ = GLR([tau], y[0:T,...], likelihood, model)
                 
     return tau, model
 
@@ -136,7 +137,7 @@ if __name__ == "__main__":
     change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=50, likelihood = PAL)
 
     print(change)
-    print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
+    model.export_final_parameters()
 
 
     # # second test run of epic (gamma fixed but estimated) 

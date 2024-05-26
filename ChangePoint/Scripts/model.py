@@ -40,6 +40,32 @@ class Model():
 
         return tf.reduce_sum(change_param*tf.cast(mask, dtype = tf.float32), axis =1)
     
+    
+    def init_parallel_parameters(self, length_window):
+
+        for key in self.params:
+            if (key == "beta" or key == "gamma") and (key in self.known_par_keys):
+                self.params[key] = self.params[key]*tf.ones((length_window))
+            else:
+                self.params[key] = self.params[key]*tf.ones((length_window, 1))
+    
+    def init_final_estimation(self):
+        for key in self.change_par_keys:
+            # Get the shape of the tensor
+            shape = tf.shape(self.params[key])
+            
+            # Slice the tensor to get all but the last two elements
+            first_elements = tf.slice(self.params[key], [0, 0], [1, shape[1]-2])
+            
+            # Calculate the midpoint of the last two elements
+            midpoint = tf.reduce_mean(tf.slice(self.params[key], [0, shape[1]-2], [1, 2]))
+            
+            # Reshape the midpoint to match the dimensions for concatenation
+            midpoint = tf.reshape(midpoint, [1, 1])
+            
+            # Concatenate the first_elements tensor and the midpoint tensor
+            self.params[key] = tf.concat([first_elements, midpoint], 1)
+    
 
 # inherited model childer (SIR)
 class SIR(Model):
@@ -111,24 +137,16 @@ class SIR(Model):
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
             else:
                 raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
-            
-    def init_parallel_parameters(self, length_window):
-
-        for key in self.params:
-            if (key == "beta" or key == "gamma") and (key in self.known_par_keys):
-                self.params[key] = self.params[key]*tf.ones((length_window))
-            else:
-                self.params[key] = self.params[key]*tf.ones((length_window, 1))
-
-        # for key in self.known_par_keys + self.statio_par_keys:
-        #     if key == "beta" or key == "gamma":
-        #         self.params[key] = self.params[key]*tf.ones((length_window))
-        #     elif key == "q" or key == "p_0":
-        #         self.params[key] = self.params[key]*tf.ones((length_window, 1))
-        
-        # for key in self.change_par_keys:
-        #     self.params[key] = self.params[key]*tf.ones((length_window, 1))
                     
+    def export_final_parameters(self):
+        out_dict = {}
+        for key, value in self.params.items():
+            if key == "beta" or key == "gamma":
+                out_dict[key] = tf.exp(value).numpy()
+            else:
+                out_dict[key] = tf.math.sigmoid(value).numpy()
+        return(out_dict)
+
 
     def accept_change(self, index_hat):
         # this function updates the estimated parameters up to the previous iteration
