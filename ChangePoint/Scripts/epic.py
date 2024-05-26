@@ -137,7 +137,9 @@ if __name__ == "__main__":
     change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=50, likelihood = PAL)
 
     print(change)
-    model.export_final_parameters()
+    out_params = model.export_final_parameters()
+    print("beta est:", out_params['beta'])
+    print("gamma est:", out_params['gamma'])
 
 
     # # second test run of epic (gamma fixed but estimated) 
