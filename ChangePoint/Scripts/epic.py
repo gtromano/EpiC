@@ -67,7 +67,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
             length_window += win_size
         
     model.init_final_estimation()
-    calQ = GLR([tau], y[0:T,...], likelihood, model)
+    calQ = GLR([tau], y, likelihood, model)
                 
     return tau, model
 
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     # print(change)
     # print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
 
-    # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION    
+    # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
     change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=50, likelihood = PAL)
 
     print(change)
