@@ -44,7 +44,7 @@ class Model():
     def init_parallel_parameters(self, length_window):
 
         for key in self.params:
-            if (key == "beta" or key == "gamma") and (key in self.known_par_keys):
+            if (key == "beta" or key == "gamma") and (key not in self.change_par_keys):
                 self.params[key] = self.params[key]*tf.ones((length_window))
             else:
                 self.params[key] = self.params[key]*tf.ones((length_window, 1))
@@ -157,11 +157,11 @@ class SIR(Model):
             self.params[key] = tf.concat((param_hat, param_hat[:, -1:]), axis = 1)
         
         for key in self.statio_par_keys + self.known_par_keys:
-            self.params[key] = self.params[key][index_hat:(index_hat+1), :]
+            self.params[key] = self.params[key][index_hat:(index_hat+1),...] # A[1:2,...] = A[1:2]
 
     def reject_change(self, index_hat):
         for key in self.change_par_keys + self.known_par_keys:
-            self.params[key] = self.params[key][index_hat:(index_hat+1), :]
+            self.params[key] = self.params[key][index_hat:(index_hat+1),...]
 
     def make_K(self, x, t, T, cpts):
         

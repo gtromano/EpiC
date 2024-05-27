@@ -106,7 +106,7 @@ if __name__ == "__main__":
         change_param_values=changing_params_sim,
         cpts=[40, 100],
         T = 200,
-        N = 10000)
+        N = 100000)
     #TODO check with 100000 people as there might be a bug with the normalization of the lambdas?
     
     df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
@@ -134,7 +134,7 @@ if __name__ == "__main__":
     # print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
 
     # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-    change, model = epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=50, likelihood = PAL)
+    change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000))
 
     print(change)
     out_params = model.export_final_parameters()
@@ -142,12 +142,33 @@ if __name__ == "__main__":
     print("gamma est:", out_params['gamma'])
 
 
-    # # second test run of epic (gamma fixed but estimated) 
+    # second test run of epic (gamma known and fixed) 
     # parameters_guidance = {
     #     "p_0"    : [0.99, 0.01, 0.0],
     #     "q"     : [0.0, 0.1, 0.0],
-    #     "gamma" : False, 
+    #     "gamma" : .2, 
     #     "beta"  : True 
     # }
     
-    # epic(Y_change, N =10000, Model = SIR, parameter_guidance = parameters_guidance, thres = 123, win_size=50, likelihood = PAL)
+    # change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000))
+
+    # print(change)
+    # out_params = model.export_final_parameters()
+    # print("beta est:", out_params['beta'])
+    # print("gamma est:", out_params['gamma'])
+    
+    
+    # third test run of epic (gamma known and fixed) 
+    # parameters_guidance = {
+    #     "p_0"    : [0.99, 0.01, 0.0],
+    #     "q"     : [0.0, 0.1, 0.0],
+    #     "gamma" : .2, 
+    #     "beta"  : True 
+    # }
+    
+    # change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000))
+
+    # print(change)
+    # out_params = model.export_final_parameters()
+    # print("beta est:", out_params['beta'])
+    # print("gamma est:", out_params['gamma'])
