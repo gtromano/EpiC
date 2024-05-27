@@ -78,10 +78,10 @@ if __name__ == "__main__":
     from likelihoods import PAL
 
     import numpy as np
-    import pandas as pd
     import plotnine as p
     import matplotlib.pyplot as plt
     from simulate import simulate
+    from utils import plot_epidemic
 
     ### CHANGE IN BOTH GAMMA AND BETA ###
 
@@ -104,19 +104,11 @@ if __name__ == "__main__":
         Model = SIR,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[40, 100],
+        cpts=[45, 100],
         T = 200,
         N = 100000)
     #TODO check with 100000 people as there might be a bug with the normalization of the lambdas?
     
-    df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    print(
-        p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-        + p.geom_line(color="red")
-        + p.labs(title="", x="Time Steps", y="Y Change")
-        + p.theme_bw()  
-    )
-
     # first test run of epic
 
     parameters_guidance = {
@@ -140,6 +132,7 @@ if __name__ == "__main__":
     out_params = model.export_final_parameters()
     print("beta est:", out_params['beta'])
     print("gamma est:", out_params['gamma'])
+    plot_epidemic(Y_change[:, 0, 1], change).show()
 
 
     # second test run of epic (gamma known and fixed) 
