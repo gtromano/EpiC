@@ -9,8 +9,9 @@ class Likelihood():
         pass
 
 class PAL(Likelihood):
-    def __init__(self) -> None:
+    def __init__(self, optimizer = tf.keras.optimizers.Adam) -> None:
         super().__init__()
+        self.optimizer = optimizer
     
     # TODO: enforce that model is typed as Model
     def evaluate(self, model, y, cpts):
@@ -67,8 +68,10 @@ class PAL(Likelihood):
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 
-    # changed default optimiser to adam legacy
-    def optimise_params(self, model, y, cpts, optimizer = tf.keras.optimizers.legacy.Adam(learning_rate=0.1), n_grad_steps = 2000):
+    def optimise_params(self, model, y, cpts, n_grad_steps = 2000):
+
+        # init of a new optimizer
+        optimizer = self.optimizer()
 
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
