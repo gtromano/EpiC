@@ -13,7 +13,7 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     return -log_likelihoods[-1] + log_likelihoods
 
 
-def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
+def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=False):
 
     T = tf.shape(y)[0]
 
@@ -25,6 +25,9 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
     right_window = min(win_size, T)
 
     while right_window <= T:
+
+        if verbose:
+            print("Time step analysed:" , right_window)
 
         length_window = right_window - left_window
 
@@ -121,14 +124,14 @@ if __name__ == "__main__":
     # print(change)
     # print(tf.exp(model.params['beta']), tf.exp(model.params['gamma']))
 
-    # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-    change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000))
+    # # THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+    # change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000))
 
-    print(change)
-    out_params = model.export_final_parameters()
-    print("beta est:", out_params['beta'])
-    print("gamma est:", out_params['gamma'])
-    plot_epidemic(Y_change[:, 0, 1], change).show()
+    # print(change)
+    # out_params = model.export_final_parameters()
+    # print("beta est:", out_params['beta'])
+    # print("gamma est:", out_params['gamma'])
+    # plot_epidemic(Y_change[:, 0, 1], change).show()
 
 
     # # second test run of epic (gamma known and fixed) 
@@ -147,17 +150,18 @@ if __name__ == "__main__":
     # print("gamma est:", out_params['gamma'])
     
     
-#    third test run of epic (gamma known and fixed) 
+#    third test run of epic (gamma unknown and estimated) 
     parameters_guidance = {
         "p_0"    : [0.99, 0.01, 0.0],
         "q"     : [0.0, 0.1, 0.0],
-        "gamma" : .2, 
+        "gamma" : False, 
         "beta"  : True 
     }
     
-    change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000))
+    change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
 
     print(change)
     out_params = model.export_final_parameters()
     print("beta est:", out_params['beta'])
     print("gamma est:", out_params['gamma'])
+    plot_epidemic(Y_change[:, 0, 1], change).show()

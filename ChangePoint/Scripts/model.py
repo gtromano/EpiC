@@ -59,7 +59,7 @@ class Model():
             self.params[key] = self.params[key][index_hat:(index_hat+1),...] # A[1:2,...] = A[1:2]
 
     def reject_change(self, index_hat):
-        for key in self.change_par_keys + self.known_par_keys:
+        for key in self.params:
             self.params[key] = self.params[key][index_hat:(index_hat+1),...]
     
     def final_estimation(self, index_hat):
@@ -132,7 +132,7 @@ class SIR(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 1))
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
             elif key == "q":
                 self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
             elif key == "p_0":
