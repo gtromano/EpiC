@@ -40,31 +40,34 @@ class Model():
 
         return tf.reduce_sum(change_param*tf.cast(mask, dtype = tf.float32), axis =1)
     
-    
     def init_parallel_parameters(self, length_window):
 
         for key in self.params:
-            if (key == "beta" or key == "gamma") and (key not in self.change_par_keys):
+            if tf.shape(tf.shape(self.params[key]))==1: #(key == "beta" or key == "gamma") and (key not in self.change_par_keys):
                 self.params[key] = self.params[key]*tf.ones((length_window))
             else:
-                self.params[key] = self.params[key]*tf.ones((length_window, 1))
-    
-    def init_final_estimation(self):
+                self.params[key] = self.params[key]*tf.ones((length_window, 1))    
+
+    def accept_change(self, index_hat):
+        # this function updates the estimated parameters up to the previous iteration
+        # in case a change is detected, e.g.
         for key in self.change_par_keys:
-            # Get the shape of the tensor
-            shape = tf.shape(self.params[key])
-            
-            # Slice the tensor to get all but the last two elements
-            first_elements = tf.slice(self.params[key], [0, 0], [1, shape[1]-2])
-            
-            # Calculate the midpoint of the last two elements
-            midpoint = tf.reduce_mean(tf.slice(self.params[key], [0, shape[1]-2], [1, 2]))
-            
-            # Reshape the midpoint to match the dimensions for concatenation
-            midpoint = tf.reshape(midpoint, [1, 1])
-            
-            # Concatenate the first_elements tensor and the midpoint tensor
-            self.params[key] = tf.concat([first_elements, midpoint], 1)
+            param_hat = self.params[key][index_hat:(index_hat+1), :]
+            self.params[key] = tf.concat((param_hat, param_hat[:, -1:]), axis = 1)
+        
+        for key in self.statio_par_keys + self.known_par_keys:
+            self.params[key] = self.params[key][index_hat:(index_hat+1),...] # A[1:2,...] = A[1:2]
+
+    def reject_change(self, index_hat):
+        for key in self.change_par_keys + self.known_par_keys:
+            self.params[key] = self.params[key][index_hat:(index_hat+1),...]
+    
+    def final_estimation(self, index_hat):
+        for key in self.change_par_keys:
+            self.params[key] = self.params[key][index_hat, :-1]
+        
+        for key in self.statio_par_keys + self.known_par_keys:
+            self.params[key] = self.params[key][index_hat,...] # A[1:2,...] = A[1:2]
     
 
 # inherited model childer (SIR)
@@ -137,7 +140,7 @@ class SIR(Model):
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
             else:
                 raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
-                    
+
     def export_final_parameters(self):
         out_dict = {}
         for key, value in self.params.items():
@@ -147,21 +150,6 @@ class SIR(Model):
                 out_dict[key] = tf.math.sigmoid(value).numpy()
         return(out_dict)
 
-
-    def accept_change(self, index_hat):
-        # this function updates the estimated parameters up to the previous iteration
-        # in case a change is detected, e.g.
-        # TODO: check the dimention of the output optimsed parameters
-        for key in self.change_par_keys:
-            param_hat = self.params[key][index_hat:(index_hat+1), :]
-            self.params[key] = tf.concat((param_hat, param_hat[:, -1:]), axis = 1)
-        
-        for key in self.statio_par_keys + self.known_par_keys:
-            self.params[key] = self.params[key][index_hat:(index_hat+1),...] # A[1:2,...] = A[1:2]
-
-    def reject_change(self, index_hat):
-        for key in self.change_par_keys + self.known_par_keys:
-            self.params[key] = self.params[key][index_hat:(index_hat+1),...]
 
     def make_K(self, x, t, T, cpts):
         

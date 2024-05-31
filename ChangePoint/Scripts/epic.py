@@ -8,16 +8,10 @@ def GLR(tau_candidate, y_rw, likelihood, model):
 
     log_likelihoods = my_optim.evaluate(model, y_rw, tau_candidate)
 
-    calQ              = -(log_likelihoods[-1] - log_likelihoods)
 
+    # last one is the no-change cost
+    return -log_likelihoods[-1] + log_likelihoods
 
-    # optim_params  = [tf.math.exp(log_beta[index_hat,:])]
-
-    return calQ
-
-
-    #tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
-    pass
 
 def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
 
@@ -28,10 +22,11 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
     model = Model(parameter_guidance, N, None)
 
     left_window = 0
-    right_window = win_size
-    length_window = win_size
+    right_window = min(win_size, T)
 
-    while right_window < T:
+    while right_window <= T:
+
+        length_window = right_window - left_window
 
         # setting params to run in parallel over as many epidemics as the length of the window
         # TODO: check if we need to add any difference in case we do not detect a change (this was not in the previous version either)
@@ -58,17 +53,18 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood):
             tau  = tau_star
             model.accept_change(index_hat) 
             left_window   = tau[-1]
-            right_window  = tau[-1] + win_size
-            length_window = win_size
+            right_window  = min(tau[-1] + win_size, T)
 
         else:
+            if right_window == T:
+                model.final_estimation(length_window - 1)
+                return tau, model
+
             model.reject_change(index_hat)
-            right_window += win_size
-            length_window += win_size
+            right_window = min(right_window + win_size, T)
         
-    model.init_final_estimation()
-    calQ = GLR([tau], y, likelihood, model)
-                
+#    model.init_final_estimation()
+#    calQ = GLR([tau], y, likelihood, model)            
     return tau, model
 
 
@@ -135,7 +131,7 @@ if __name__ == "__main__":
     plot_epidemic(Y_change[:, 0, 1], change).show()
 
 
-    # second test run of epic (gamma known and fixed) 
+    # # second test run of epic (gamma known and fixed) 
     # parameters_guidance = {
     #     "p_0"    : [0.99, 0.01, 0.0],
     #     "q"     : [0.0, 0.1, 0.0],
@@ -151,17 +147,17 @@ if __name__ == "__main__":
     # print("gamma est:", out_params['gamma'])
     
     
-    # third test run of epic (gamma known and fixed) 
-    # parameters_guidance = {
-    #     "p_0"    : [0.99, 0.01, 0.0],
-    #     "q"     : [0.0, 0.1, 0.0],
-    #     "gamma" : .2, 
-    #     "beta"  : True 
-    # }
+#    third test run of epic (gamma known and fixed) 
+    parameters_guidance = {
+        "p_0"    : [0.99, 0.01, 0.0],
+        "q"     : [0.0, 0.1, 0.0],
+        "gamma" : .2, 
+        "beta"  : True 
+    }
     
-    # change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000))
+    change, model = epic(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL(n_grad_steps = 2000))
 
-    # print(change)
-    # out_params = model.export_final_parameters()
-    # print("beta est:", out_params['beta'])
-    # print("gamma est:", out_params['gamma'])
+    print(change)
+    out_params = model.export_final_parameters()
+    print("beta est:", out_params['beta'])
+    print("gamma est:", out_params['gamma'])
