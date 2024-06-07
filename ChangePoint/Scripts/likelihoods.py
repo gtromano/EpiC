@@ -9,7 +9,7 @@ class Likelihood():
         pass
 
 class PAL(Likelihood):
-    def __init__(self, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 2000) -> None:
+    def __init__(self, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps = 500) -> None:
         super().__init__()
         self.optimizer = optimizer
         self.n_grad_steps = n_grad_steps

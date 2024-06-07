@@ -40,6 +40,7 @@ class Model():
 
         return tf.reduce_sum(change_param*tf.cast(mask, dtype = tf.float32), axis =1)
     
+    # TODO the concat should be done here maybe, as we are preparing for the next change in this moment
     def init_parallel_parameters(self, length_window):
 
         for key in self.params:
