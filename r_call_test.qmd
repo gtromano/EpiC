@@ -1,0 +1,76 @@
+---
+title: "R test"
+format: html
+editor: visual
+---
+
+## Calling epic from R
+
+```{r}
+library(reticulate)
+use_python(".venv/bin/python")
+```
+
+```{r}
+source_python("ChangePoint/Scripts/imports_for_r.py")
+
+```
+
+```{r}
+# CHANGE IN BOTH GAMMA AND BETA
+
+# change in beta and gamma
+parameters_sim <- list(
+  p_0 = c(0.99, 0.01, 0.0),
+  q = c(0.0, 0.1, 0.0),
+  gamma = TRUE,  # both gamma and
+  beta = TRUE    # beta are changing, so both TRUE
+)
+
+# this bit is just for the changing parameters that do not need to be estimated
+# since they're given for the simulation
+changing_params_sim <- list(
+  gamma = c(0.1, 0.15, 0.1),
+  beta = c(0.15, 0.05, 0.5)
+)
+
+```
+
+```{r}
+# Assuming simulate is a function you have defined in R or is available through reticulate
+data <- simulate(
+  Model = SIR,
+  parameters_guidance = parameters_sim,
+  change_param_values = changing_params_sim,
+  cpts = c(45, 100),
+  T = as.integer(200),
+  N = 100000.0
+)
+
+
+# First test run of epic
+parameters_guidance <- list(
+  p_0 = c(0.99, 0.01, 0.0),
+  q = c(0.0, 0.1, 0.0),
+  gamma = TRUE,
+  beta = TRUE
+)
+
+# THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+# Assuming epic is a function you have defined in R or is available through reticulate
+result <- epic(
+  data[[2]], 
+  N = 100000,
+  Model = SIR,
+  parameter_guidance = parameters_guidance,
+  thres = 25,
+  win_size = as.integer(80),
+  likelihood = PAL
+)
+```
+
+ 
+
+```{r}
+result[[2]]$export_final_parameters()
+```
