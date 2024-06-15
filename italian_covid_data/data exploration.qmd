@@ -16,10 +16,15 @@ region <- read_csv("dpc-covid19-ita-regioni.csv")
 lombardia <- region |> filter(denominazione_regione == "Lombardia")
 ```
 
-This should be the daily new positive cases:
+```{r}
+provence <- read_csv("dpc-covid19-ita-province.csv")
+milan <- provence |> filter(sigla_provincia == "MI")
+milan
+```
+
+This should be the info available in the regions:
 
 ```{r}
-
 
 pl <- ggplot(lombardia, aes(x = data, y = totale_positivi)) + 
   geom_line()
@@ -75,23 +80,77 @@ total_pop <- pop |> group_by(denominazione_regione) |>
 
 ```{r}
 N = total_pop |> filter(denominazione_regione == "Lombardia") |> pull(`sum(totale_generale)`)
-N
-lombardia$tamponi[nrow(lombardia)]
+```
+
+To give an estimation of the emission distribution, we can have a look at the daily probability of being swabbed:
+
+```{r}
+mean(diff(lombardia$tamponi) / N)
+```
+
+# Analysis only on Milan provence
+
+```{r}
+milan <- milan |> mutate(nuovi_positivi = c(0, diff(totale_casi)))
+```
+
+```{r}
+pl <- ggplot(milan, aes(x = data, y = nuovi_positivi)) + 
+  geom_line()
+ggplotly(pl)
 ```
 
 ## Bullshit run of epic
+
+```{r}
+y_infected <- milan |> filter(data < "2021-12-31") |> pull(nuovi_positivi)
+```
+
+```{r}
+library(reticulate)
+source_python("../ChangePoint/Scripts/imports_for_r.py")
+```
+
+```{python}
+import numpy as np
+
+y_infected = r.y_infected
+y_infected
+Y_matrix  = np.column_stack([np.zeros(len(y_infected)), y_infected, np.zeros(len(y_infected))])
+
+Y_matrix = tf.constant(Y_matrix)[:, tf.newaxis, :]
+Y_matrix = tf.cast(Y_matrix, tf.float32)
+```
+
+```{python}
+parameters_guidance = {
+    "p_0"    : [0.999, 0.001, 0],
+    "q"     : [0, 0.11, 0],
+    "gamma" : True,
+    "beta"  : True
+}
+N = int(r.N)
+
+#  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+change, model = epic(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+```
+
+```{python}
+plot_epidemic(Y_matrix[:, 0, 1], change).show()
+out_params
+change
+```
+
+```{r}
+tibble(day = milan[c(py$change$numpy(), length(y_infected)), ]$data, beta=py$out_params$beta, gamma = py$out_params$gamma)
+```
+
+# Analysis on Region
 
 We select data only up to the 2021-07-21
 
 ```{r}
 y_infected <- lombardia |> filter(data < "2021-07-21") |> pull(nuovi_positivi)
-```
-
-Importing the epic functions
-
-```{r}
-library(reticulate)
-source_python("../ChangePoint/Scripts/imports_for_r.py")
 ```
 
 ```{python}
@@ -135,19 +194,23 @@ Y_matrix
 ```{python}
 
 parameters_guidance = {
-    "p_0"    : [0.99, 0.01, 0.0],
-    "q"     : [0.0, 0.1, 0.0],
+    "p_0"    : [0.98, 0.02, 0.0],
+    "q"     : [0, 0.003, 0],
     "gamma" : True,
     "beta"  : True
 }
 N = int(r.N)
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model = epic(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = 100, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+change, model = epic(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
 
 print(change)
 out_params = model.export_final_parameters()
 print("beta est:", out_params['beta'])
 print("gamma est:", out_params['gamma'])
-plot_epidemic(Y_change[:, 0, 1], change).show()
+plot_epidemic(Y_matrix[:, 0, 1], change).show()
+```
+
+```{r}
+tibble(day = lombardia[c(py$change$numpy() , nrow(lombardia)), ]$data, beta=py$out_params$beta, gamma = py$out_params$gamma)
 ```
