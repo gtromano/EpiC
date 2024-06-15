@@ -103,7 +103,7 @@ ggplotly(pl)
 ## Bullshit run of epic
 
 ```{r}
-y_infected <- milan |> filter(data < "2021-12-31") |> pull(nuovi_positivi)
+y_infected <- milan |> filter(data < "2021-09-30") |> pull(nuovi_positivi)
 ```
 
 ```{r}
@@ -124,15 +124,15 @@ Y_matrix = tf.cast(Y_matrix, tf.float32)
 
 ```{python}
 parameters_guidance = {
-    "p_0"    : [0.999, 0.001, 0],
-    "q"     : [0, 0.11, 0],
+    "p_0"    : False,
+    "q"     : False,
     "gamma" : True,
     "beta"  : True
 }
-N = int(r.N)
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model = epic(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+change, model = epic(Y_matrix, N =3241813, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+out_params = model.export_final_parameters()
 ```
 
 ```{python}
