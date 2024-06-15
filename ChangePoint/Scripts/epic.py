@@ -75,8 +75,6 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, verbo
 
     T = tf.shape(y)[0]
 
-    tau  = []
-
     model = Model(parameter_guidance, N, None)
 
     # setting params to run in parallel over the epidemic time
