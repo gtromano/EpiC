@@ -101,8 +101,8 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, verbo
 
 if __name__ == "__main__":
 
-    from model import SIR
-    from likelihoods import PAL
+    from model import SIR, SIR_incidence
+    from likelihoods import PAL, PAL_incidence
 
     import numpy as np
     import plotnine as p
@@ -195,12 +195,87 @@ if __name__ == "__main__":
 #     plot_epidemic(Y_change[:, 0, 1], change).show()
 
 
-    ### SINGLE CHANGE: change present ###
+#     ### SINGLE CHANGE: change present ###
+
+#     # change in beta and gamma
+#     parameters_sim = {
+#         "p_0"    : [0.99, 0.01, 0.0],
+#         "q"     : [0.0, 0.1, 0.0],
+#         "gamma" : True,  # both gamma and 
+#         "beta"  : True   # beta are changing, so both True
+#     }
+
+#     # this bit is just for the changing parameters that do not need to be estimated
+#     # since they're given for the simulation
+#     changing_params_sim = {
+#         'gamma' : [0.1, 0.15],
+#         'beta'  : [0.15, 0.05]
+#     }
+
+#     X_change, Y_change = simulate(
+#         Model = SIR,
+#         parameters_guidance = parameters_sim,
+#         change_param_values=changing_params_sim,
+#         cpts=[50],
+#         T = 100,
+#         N = 100000)
+
+#     parameters_guidance = {
+#         "p_0"    : [0.99, 0.01, 0.0],
+#         "q"     : [0.0, 0.1, 0.0],
+#         "gamma" : True, 
+#         "beta"  : True 
+#     }
+
+#     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+#     change, model = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
+
+
+#     ### SINGLE CHANGE: change not present ###
+
+#     # change in beta and gamma
+#     parameters_sim = {
+#         "p_0"    : [0.99, 0.01, 0.0],
+#         "q"     : [0.0, 0.1, 0.0],
+#         "gamma" : True,  # both gamma and 
+#         "beta"  : True   # beta are changing, so both True
+#     }
+
+#     # this bit is just for the changing parameters that do not need to be estimated
+#     # since they're given for the simulation
+#     changing_params_sim = {
+#         'gamma' : [0.1, 0.1],
+#         'beta'  : [0.15, 0.15]
+#     }
+
+#     X_change, Y_change = simulate(
+#         Model = SIR,
+#         parameters_guidance = parameters_sim,
+#         change_param_values=changing_params_sim,
+#         cpts=[50],
+#         T = 100,
+#         N = 100000)
+
+#     parameters_guidance = {
+#         "p_0"    : [0.99, 0.01, 0.0],
+#         "q"     : [0.0, 0.1, 0.0],
+#         "gamma" : True, 
+#         "beta"  : True 
+#     }
+
+#     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+#     change, model = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
+
+#     print(change)
+
+    ### CHANGE IN BOTH GAMMA AND BETA ###
 
     # change in beta and gamma
     parameters_sim = {
         "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
+        "q"     : [[0.0, 0.1, 0.0],
+                   [0.0, 0.0, 0.1],
+           	   [0.0, 0.0, 0.0]],
         "gamma" : True,  # both gamma and 
         "beta"  : True   # beta are changing, so both True
     }
@@ -208,62 +283,33 @@ if __name__ == "__main__":
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        'gamma' : [0.1, 0.15],
-        'beta'  : [0.15, 0.05]
+        'gamma' : [0.1, 0.15, .1],
+        'beta'  : [0.15, 0.05, 0.5]
     }
 
     X_change, Y_change = simulate(
-        Model = SIR,
+        Model = SIR_incidence,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[50],
-        T = 100,
+        cpts=[45, 100],
+        T = 200,
         N = 100000)
+ 
+    # first test run of epic
 
     parameters_guidance = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
+        "p_0"   : [0.99, 0.01, 0.0],
+        "q"     : [[0.0, 0.1, 0.0],
+                   [0.0, 0.0, 0.1],
+           	   [0.0, 0.0, 0.0]],
         "gamma" : True, 
         "beta"  : True 
     }
 
-    # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-    change, model = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
-
-
-    ### SINGLE CHANGE: change not present ###
-
-    # change in beta and gamma
-    parameters_sim = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
-        "gamma" : True,  # both gamma and 
-        "beta"  : True   # beta are changing, so both True
-    }
-
-    # this bit is just for the changing parameters that do not need to be estimated
-    # since they're given for the simulation
-    changing_params_sim = {
-        'gamma' : [0.1, 0.1],
-        'beta'  : [0.15, 0.15]
-    }
-
-    X_change, Y_change = simulate(
-        Model = SIR,
-        parameters_guidance = parameters_sim,
-        change_param_values=changing_params_sim,
-        cpts=[50],
-        T = 100,
-        N = 100000)
-
-    parameters_guidance = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
-        "gamma" : True, 
-        "beta"  : True 
-    }
-
-    # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-    change, model = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
+    change, model = epic(Y_change, N =100000, Model = SIR_incidence, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL_incidence(n_grad_steps = 500))
 
     print(change)
+    out_params = model.export_final_parameters()
+    print("beta est:", out_params['beta'])
+    print("gamma est:", out_params['gamma'])
+    plot_epidemic(Y_change[:, 0, 0, 1], change).show()
