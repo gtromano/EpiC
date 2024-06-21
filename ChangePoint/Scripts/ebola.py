@@ -39,19 +39,27 @@ t_star = 70
 Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 
 # initial population as in Lekone
+# parameters_guidance = {
+# "p_0"    : [5364500/5364501, 1/5364501, 0, 0],
+# "q"     : [[0.0, 0.0,     0.0,     0.0],
+# 	   [0.0, 0.0, 291/316,     0.0],
+# 	   [0.0, 0.0,     0.0, 236/316],
+# 	   [0.0, 0.0,     0.0,     0.0]],
+# "rho" : False,
+# "gamma" : False,  # both gamma and 
+# "beta"  : True   # beta are changing, so both True
+# }
+
 parameters_guidance = {
-"p_0"    : [5364500/5364501, 1/5364501, 0, 0],
-"q"     : [[0.0, 0.0,     0.0,     0.0],
-	   [0.0, 0.0, 291/316,     0.0],
-	   [0.0, 0.0,     0.0, 236/316],
-	   [0.0, 0.0,     0.0,     0.0]],
-"rho" : False,
-"gamma" : False,  # both gamma and 
-"beta"  : True   # beta are changing, so both True
+"p_0"    : False,
+"q"      : False,
+"rho"    : False,
+"gamma"  : False,  # both gamma and 
+"beta"   : True   # beta are changing, so both True
 }
 
 
-change, model = epic(Y_change, N, Model = SEIR_incidence, parameter_guidance = parameters_guidance, thres = 25, win_size=80, likelihood = lambda: PAL_incidence(n_grad_steps = 500), verbose=True)
+change, model = epic(Y_change, N, Model = SEIR_incidence, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL_incidence(n_grad_steps = 500), verbose=True)
 
 print(change)
 out_params = model.export_final_parameters()

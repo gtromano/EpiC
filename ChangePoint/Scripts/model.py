@@ -267,7 +267,7 @@ class SIR_incidence(Model):
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -340,6 +340,7 @@ class SIR_incidence(Model):
 # inherited model childer (SIR)
 class SEIR_incidence(Model):
 
+    #TODO change doc
     '''
     SIR parameters keys and parameters type:
     "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
@@ -401,10 +402,10 @@ class SEIR_incidence(Model):
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 4, 4))
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
-                self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
+                self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32))
             else:
                 raise KeyError("Only 'beta', 'gamma', 'rho', 'q', 'p_0' parameters are allowed in SIR.")
 

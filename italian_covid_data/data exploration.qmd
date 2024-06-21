@@ -116,9 +116,13 @@ import numpy as np
 
 y_infected = r.y_infected
 y_infected
-Y_matrix  = np.column_stack([np.zeros(len(y_infected)), y_infected, np.zeros(len(y_infected))])
+# Y_matrix  = np.column_stack([np.zeros(len(y_infected)), y_infected, np.zeros(len(y_infected))])
 
-Y_matrix = tf.constant(Y_matrix)[:, tf.newaxis, :]
+# Y_matrix = tf.constant(Y_matrix)[:, tf.newaxis, :]
+# Y_matrix = tf.cast(Y_matrix, tf.float32)
+
+Y_matrix = np.zeros((len(y_infected), 1, 3, 3))
+Y_matrix[:, 0, 0, 1] = y_infected
 Y_matrix = tf.cast(Y_matrix, tf.float32)
 ```
 
@@ -131,7 +135,7 @@ parameters_guidance = {
 }
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model = epic(Y_matrix, N =3241813, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+change, model = epic(Y_matrix, N =3241813, Model = SIR_incidence, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL_incidence(n_grad_steps = 1000), verbose=True)
 out_params = model.export_final_parameters()
 ```
 

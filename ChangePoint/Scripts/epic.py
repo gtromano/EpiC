@@ -53,6 +53,12 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=F
         Q         = calQ[index_hat]
 
         if Q > thres:
+            
+            if verbose:
+                print("Time step analysed:" , right_window)
+                print("Detected a change with :", Q)
+                print("and:", tau_star)
+            
             tau  = tau_star
             model.accept_change(index_hat) 
             left_window   = tau[-1]
