@@ -103,7 +103,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, verbo
         tau = []
         model.final_estimation(T-1)
               
-    return tau, model
+    return tau, model, calQ
 
 if __name__ == "__main__":
 

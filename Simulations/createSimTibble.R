@@ -64,5 +64,3 @@ generateTable(reps = 2,
                                    N = 1e6)
 )
 )
-
-
