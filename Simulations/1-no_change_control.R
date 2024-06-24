@@ -33,7 +33,7 @@ generate_SIR_data <- function(beta, gamma,
 
 run_one_scenario <- function(reps, beta, gamma, p_0, q, N) {
   
-  my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta =  c(beta, beta), p_0 = p_0, q = q, N = N, T = 300)
+  my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta =  c(beta, beta), p_0 = p_0, q = q, N = N)
   
   
   run_single_change <- function(parameter_guidance) {
