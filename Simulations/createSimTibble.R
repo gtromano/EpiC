@@ -36,14 +36,109 @@ generateTable <- function(reps, combinedGrid, grid, defaultValues) {
 }
 
 
-simTable <- rbind(
+# simTable <- rbind(
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(N = c(1e2, 1e3, 1e4, 1e5, 1e6, 1e7)),
+#     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
+#                          q = c(0, 0.1, 0))
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(p_0 = list(
+#       c(0.99, 0.01, 0), c(0.95, 0.05, 0), c(0.9, 0.1, 0), c(0.8, 0.2, 0)
+#     )),
+#     defaultValues = list(q = c(0, 0.1, 0),
+#                          N = 1e6)
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(q = list(
+#       c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0), c(0, 0.9, 0)
+#     )),
+#     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
+#                          N = 1e6)
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(beta = list(0.2),
+#                         gamma = list(0.2 / 0.75)),
+#     grid = list(q = list(
+#       c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0), c(0, 0.9, 0)
+#     )),
+#     defaultValues = list(p_0 = c(0.5, 0.5, 0.0),
+#                          N = 1e6)
+#   )
+# )
+
+# sims_table <- rbind(
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(N = c(1e4, 1e5, 1e6, 1e7)),
+#     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
+#                          q = c(0, 0.1, 0))
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(p_0 = list(
+#       c(0.99, 0.01, 0), c(0.95, 0.05, 0), c(0.9, 0.1, 0), c(0.8, 0.2, 0)
+#     )),
+#     defaultValues = list(q = c(0, 0.1, 0),
+#                          N = 1e6)
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(
+#       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+#       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+#     ),
+#     grid = list(q = list(
+#       c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0)
+#     )),
+#     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
+#                          N = 1e6)
+#   ),
+#   generateTable(
+#     reps = REPS,
+#     combinedGrid = list(beta = list(0.2),
+#                         gamma = list(0.2 / 0.75)),
+#     grid = list(q = list(
+#       c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0)
+#     )),
+#     defaultValues = list(p_0 = c(0.5, 0.5, 0.0),
+#                          N = 1e6)
+#   )
+# )
+
+
+sims_table <- rbind(
   generateTable(
     reps = REPS,
     combinedGrid = list(
       beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
     ),
-    grid = list(N = c(1e2, 1e3, 1e4, 1e5, 1e6, 1e7)),
+    grid = list(N = c(1e4, 1e5, 1e6, 1e7)),
     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
                          q = c(0, 0.1, 0))
   ),
@@ -66,7 +161,7 @@ simTable <- rbind(
       gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
     ),
     grid = list(q = list(
-      c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0), c(0, 0.9, 0)
+      c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0)
     )),
     defaultValues = list(p_0 = c(0.99, 0.01, 0.0),
                          N = 1e6)
@@ -76,7 +171,7 @@ simTable <- rbind(
     combinedGrid = list(beta = list(0.2),
                         gamma = list(0.2 / 0.75)),
     grid = list(q = list(
-      c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0), c(0, 0.9, 0)
+      c(0, 0.05, 0), c(0, 0.1, 0), c(0, 0.2, 0), c(0, 0.5, 0)
     )),
     defaultValues = list(p_0 = c(0.5, 0.5, 0.0),
                          N = 1e6)
