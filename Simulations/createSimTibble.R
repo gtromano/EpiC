@@ -1,6 +1,4 @@
 
-library(tidyverse)
-
 generateTable <- function(reps, combinedGrid, grid, defaultValues) {
   ret <- tibble(reps = 0, beta = 0, gamma = 0, p_0 = list(1:3), q = list(1:3), N = 0,
                 .rows = reps * length(combinedGrid[[1]]) * length(grid[[1]]))
