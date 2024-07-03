@@ -105,7 +105,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, verbo
               
     return tau, model, calQ
 
-def epic_sequential_experimental(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=False):
+def epic_sequential_experimental(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=False, pruning=False):
 
     T = tf.shape(y)[0]
 
@@ -162,15 +162,16 @@ def epic_sequential_experimental(y, N, Model, parameter_guidance, thres, win_siz
         Q         = calQ[index_hat]
 
         # experimental pruning stuff
-        if True:
+        # TODO: CHECK THE MATH OF WHAT WE NEED WITH THE POISSON APPROX LIKELIHOOD
+        if pruning:
             from scipy.spatial import ConvexHull
             aaa = np.vstack([tau_candidate.numpy().T, model.params['beta'].numpy()[:, 0], model.params['gamma'].numpy()[:, 0] ])
             aaa = aaa.T
             out = ConvexHull(aaa)
             vert = tf.cast(out.vertices, dtype = tf.int32)
             print("Points on the hull", vert.shape)
-
             tau_candidate = tf.gather(tau_candidate, vert)
+            print(tau_candidate)
             for key in model.params:
                 if tf.shape(tf.shape(model.params[key]))==1: #(key == "beta" or key == "gamma") and (key not in model.change_par_keys):
                     pass # TODO: see what to do here
@@ -322,7 +323,7 @@ if __name__ == "__main__":
     # since they're given for the simulation
     changing_params_sim = {
         'gamma' : [0.1, 0.15],
-        'beta'  : [0.15, 0.05]
+        'beta'  : [0.13, 0.10]
     }
 
     X_change, Y_change = simulate(
@@ -342,7 +343,8 @@ if __name__ == "__main__":
 
     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
     # change, model, cus = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
-    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 2000),verbose=True)
+    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
+    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
 
 #     ### SINGLE CHANGE: change not present ###
 
