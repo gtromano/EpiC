@@ -19,6 +19,8 @@ def poisson_update(lambda_t_tm1, q, y_t):
 
     return lambda_t, loglikelihood_increment
 
+
+# my_PAL.evaluate(model, y, cpts)
 @tf.function
 def PAL(N, p_0, cpts, betas, gamma, q, y_1t):
     
@@ -33,6 +35,7 @@ def PAL(N, p_0, cpts, betas, gamma, q, y_1t):
 
         beta_t = choose_beta(t, cpts, betas, T)
 
+        # model.K() # call the parameters by self.beta etc etc
         K_lambda_tm1 = K_SIR(beta_t, gamma, lambda_tm1)
         lambda_t_tm1 = poisson_prediction(lambda_tm1, K_lambda_tm1)
 
@@ -55,6 +58,9 @@ def grad_lossPAL(N, p_0, cpts, log_betas_grad, gamma, q, y_1t):
         loglikelihood = -PAL(N, p_0, cpts, betas_grad, gamma, q, y_1t)
 
     return tape.gradient(loglikelihood, log_betas_grad)
+
+#  return tape.gradient(loglikelihood, [log_params_grad[key] for key in changing_par_keys])
+
 
 def PAL_sampling(n):
 
@@ -86,12 +92,14 @@ def PAL_glr(tau, beta, y_1t, N, p_0, gamma, q, n_grad_iterations):
     return tau_max, Q_max, beta_max, tf.math.exp(log_beta[-1,:])
 
 
+# epic(y, model, thres = model.estimate_thres(), win_size, n_grad_iteration, optmizer = PAL)
 def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
 
     T = tf.shape(y_1t)[0]
 
     tau  = []
 
+    # for any param, param = model.sampling(...)
     beta = PAL_sampling(2)
 
     left_window = 0
@@ -100,11 +108,14 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
 
     while right_window < T:      
 
+        # model.glr()
+        ### model.reset_param()
         beta = beta*tf.ones((length_window, 1))  
 
         p_0_multi   = tf.convert_to_tensor(p_0, dtype = tf.float32)*tf.ones((length_window, 1))
         gamma_multi = tf.convert_to_tensor(gamma, dtype = tf.float32)*tf.ones((length_window))
         q_multi     = tf.convert_to_tensor(q, dtype = tf.float32)*tf.ones((length_window, 1))
+        ### 
 
         if len(tau) == 0:
         
@@ -118,14 +129,16 @@ def epic(y_1t, N, p_0, gamma, q, thres, win_size, n_grad_iterations):
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
         tau_candidate, Q, beta, beta_no_chage = PAL_glr(tau_candidate, beta, y_1t[0:(right_window),...], N, p_0_multi, gamma_multi, q_multi, n_grad_iterations)
+        #
 
         print("Current test statistics", Q.numpy())
 
         if Q > thres:
-            tau  = tau_candidate
-
+            ### model.accept_change()
+            tau  = tau_candidate           
             beta = tf.concat((beta, beta[-1:]), axis = 0)
             beta_no_chage = beta
+            ### 
 
             left_window   = tau_candidate[-1]
             right_window  = tau_candidate[-1] + win_size

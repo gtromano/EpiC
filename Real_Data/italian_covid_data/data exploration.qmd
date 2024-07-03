@@ -1,0 +1,223 @@
+---
+title: "Covid data exploration"
+format: html
+editor: visual
+---
+
+## Loading data on Milan
+
+```{r}
+library(tidyverse)
+library(plotly)
+```
+
+```{r}
+region <- read_csv("dpc-covid19-ita-regioni.csv")
+lombardia <- region |> filter(denominazione_regione == "Lombardia")
+```
+
+```{r}
+provence <- read_csv("dpc-covid19-ita-province.csv")
+milan <- provence |> filter(sigla_provincia == "MI")
+milan
+```
+
+This should be the info available in the regions:
+
+```{r}
+
+pl <- ggplot(lombardia, aes(x = data, y = totale_positivi)) + 
+  geom_line()
+ggplotly(pl)
+
+pl <- ggplot(lombardia, aes(x = data, y = variazione_totale_positivi)) + 
+  geom_line()
+ggplotly(pl)
+
+
+
+pl <- ggplot(lombardia, aes(x = data, y = nuovi_positivi)) + 
+  geom_line()
+ggplotly(pl)
+
+pl <- ggplot(lombardia, aes(x = data, y = totale_casi)) + 
+  geom_line()
+ggplotly(pl)
+```
+
+```{r}
+lombardia %>% select(data, totale_positivi, variazione_totale_positivi, totale_casi, nuovi_positivi) |> mutate(totale_positivi > nuovi_positivi)
+```
+
+These should be the daily people that have "recovered"
+
+```{r}
+pl <- ggplot(lombardia, aes(x = data, y = c(0, diff(dimessi_guariti)))) + 
+  geom_line()
+ggplotly(pl)
+
+pl <- ggplot(lombardia) + 
+  geom_line(aes(x = data, y = dimessi_guariti)) + 
+  geom_line(aes(x = data, y = totale_casi), col = "red")
+ggplotly(pl)
+```
+
+This should be the number of molecular swabs:
+
+```{r}
+pl <- ggplot(lombardia, aes(x = data, y = c(0, tamponi |> diff()))) + 
+  geom_line()
+ggplotly(pl)
+```
+
+## Milan population:
+
+```{r}
+pop <- read_csv("popolazione-istat-regione-range.csv")
+total_pop <- pop |> group_by(denominazione_regione) |> 
+  summarise(sum(totale_generale))
+```
+
+```{r}
+N = total_pop |> filter(denominazione_regione == "Lombardia") |> pull(`sum(totale_generale)`)
+```
+
+To give an estimation of the emission distribution, we can have a look at the daily probability of being swabbed:
+
+```{r}
+mean(diff(lombardia$tamponi) / N)
+```
+
+# Analysis only on Milan provence
+
+```{r}
+milan <- milan |> mutate(nuovi_positivi = c(0, diff(totale_casi)))
+```
+
+```{r}
+pl <- ggplot(milan, aes(x = data, y = nuovi_positivi)) + 
+  geom_line()
+ggplotly(pl)
+```
+
+## Bullshit run of epic
+
+```{r}
+y_infected <- milan |> filter(data < "2021-09-30") |> pull(nuovi_positivi)
+
+ggplot(tibble(x = 1:length(y_infected), y = y_infected), aes(x,y)) + geom_line()
+```
+
+```{r}
+library(reticulate)
+source_python("../ChangePoint/Scripts/imports_for_r.py")
+```
+
+```{python}
+import numpy as np
+
+y_infected = r.y_infected
+y_infected
+# Y_matrix  = np.column_stack([np.zeros(len(y_infected)), y_infected, np.zeros(len(y_infected))])
+
+# Y_matrix = tf.constant(Y_matrix)[:, tf.newaxis, :]
+# Y_matrix = tf.cast(Y_matrix, tf.float32)
+
+Y_matrix = np.zeros((len(y_infected), 1, 3, 3))
+Y_matrix[:, 0, 0, 1] = y_infected
+Y_matrix = tf.cast(Y_matrix, tf.float32)
+Y_matrix.shape
+```
+
+```{python}
+parameters_guidance = {
+    "p_0"    : False,
+    "q"     : False,
+    "gamma" : True,
+    "beta"  : True
+}
+
+#  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+change, model = epic(Y_matrix, N =3241813, Model = SIR_incidence, parameter_guidance = parameters_guidance, thres = 35, win_size=80, likelihood = lambda: PAL_incidence(n_grad_steps = 1000), verbose=True)
+out_params = model.export_final_parameters()
+```
+
+```{python}
+plot_epidemic(Y_matrix[:, 0, 1], change).show()
+out_params
+change
+```
+
+```{r}
+tibble(day = milan[c(py$change$numpy(), length(y_infected)), ]$data, beta=py$out_params$beta, gamma = py$out_params$gamma)
+```
+
+# Analysis on Region
+
+We select data only up to the 2021-07-21
+
+```{r}
+y_infected <- lombardia |> filter(data < "2021-07-21") |> pull(nuovi_positivi)
+```
+
+```{python}
+# change in beta and gamma
+parameters_sim = {
+   "p_0"    : [0.99, 0.01, 0.0],
+   "q"     : [0.0, 0.1, 0.0],
+   "gamma" : True,  # both gamma and 
+   "beta"  : True   # beta are changing, so both True
+}
+# this bit is just for the changing parameters that do not need to be estimated
+# since they're given for the simulation
+changing_params_sim = {
+   'gamma' : [0.1, 0.15, .1],
+   'beta'  : [0.15, 0.05, 0.5]
+}
+
+X_change, Y_change = simulate(
+   Model = SIR,
+   parameters_guidance = parameters_sim,
+   change_param_values=changing_params_sim,
+   cpts=[45, 100],
+   T = 200,
+   N = 100000)
+#TODO check with 100000 people as there might be a bug with the normalization of the lambdas?
+Y_change.shape
+```
+
+```{python}
+import numpy as np
+y_infected = r.y_infected
+y_infected
+Y_matrix  = np.column_stack([np.zeros(len(y_infected)), y_infected, np.zeros(len(y_infected))])
+
+Y_matrix = tf.constant(Y_matrix)[:, tf.newaxis, :]
+Y_matrix = tf.cast(Y_matrix, tf.float32)
+
+Y_matrix
+```
+
+```{python}
+
+parameters_guidance = {
+    "p_0"    : [0.98, 0.02, 0.0],
+    "q"     : [0, 0.003, 0],
+    "gamma" : True,
+    "beta"  : True
+}
+N = int(r.N)
+
+#  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+change, model = epic(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = 500, win_size=80, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+
+print(change)
+out_params = model.export_final_parameters()
+print("beta est:", out_params['beta'])
+print("gamma est:", out_params['gamma'])
+plot_epidemic(Y_matrix[:, 0, 1], change).show()
+```
+
+```{r}
+tibble(day = lombardia[c(py$change$numpy() , nrow(lombardia)), ]$data, beta=py$out_params$beta, gamma = py$out_params$gamma)
+```

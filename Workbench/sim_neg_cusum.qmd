@@ -1,0 +1,114 @@
+# Negative cusum cases
+
+General R imports
+
+```{r "setup", include=FALSE}
+#knitr::opts_knit$set(root.dir = "..")  # with something else than `getwd()`
+```
+
+```{r}
+library(tidyverse)
+```
+
+
+## Importing python EpiC scripts
+Please edit your python call in this script as this defaults to `.venv` folder.
+```{r}
+setwd("..")
+source("Simulations/0-pyimports_and_tools.R")
+```
+
+## First simulation batches
+```{r}
+file <- "../Simulations/run1_server.RData"
+load(file)
+
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  epsilon_beta = (beta - beta_est)^2,
+  epsilon_gamma = (gamma - gamma_est)^2, 
+  q = map_chr(q, paste, collapse = ", "),
+  p_0 = map_chr(p_0, paste, collapse = ", "),
+  N = as.factor(N)
+)
+```
+
+### Negative cusums
+
+This is relatively an easy case that it's breaking:
+```{r}
+zoom <- edited |> filter(
+  p_0 == "0.99, 0.01, 0",
+  q == "0, 0.2, 0",
+  configuration == "pK_qK_gK_bT",
+  beta == 0.2,
+  gamma == 0.1
+  )
+
+z <- zoom[4, ]$y_m[[1]]
+params <- zoom[4, ]
+## a special case
+plot(z)
+```
+
+
+```{python}
+r.params.N
+```
+
+```{python}
+Y_matrix = convert_infected_to_matrix(r.z)
+```
+
+
+```{python}
+parameters_guidance = {
+    "p_0"    : [ 0.99, 0.01, 0],
+    "q"     : [0, 0.2, 0],
+    "gamma" : 0.1,
+    "beta"  : True
+}
+N = 1e6
+
+#  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+change, model, cusum = epic_single_change(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL(n_grad_steps = 500))
+```
+Plotting and visualizing shit
+```{r}
+py$cusum$numpy() |> plot()
+```
+```{python}
+
+multiple_runs = [epic_single_change(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood =  lambda: PAL(n_grad_steps = 3000)) for i in range(10)]
+
+```
+
+
+```{r}
+for (run in py$multiple_runs) {
+  plot(run[[3]]$numpy(), ylim = c(-0.1, 1))
+}
+plot(z)
+```
+
+
+```{r}
+N = 1e6
+# just a lambda running a single change scenario
+  run_single_change <- function(parameter_guidance) {
+    epic_single_change(
+      y = py$Y_matrix,
+      N = N,
+      Model = SIR,
+      parameter_guidance = parameter_guidance,
+      thres = Inf,
+      likelihood = PAL
+    )
+  }
+  # safely to prevent bugs
+  run_single_change <- safely(run_single_change)
+  
+  run_single_change(list(p_0 = c(0.99, 0.01, 0), q = c(0, 0.2, 0), gamma = 0.1, beta = TRUE))
+```
