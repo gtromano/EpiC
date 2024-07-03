@@ -37,7 +37,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0, q, N) {
       likelihood = PAL
     )
   }
-  # saefly to prevent bugs
+  # safely to prevent bugs
   run_single_change <- safely(run_single_change)
 
   # here we run the lambda over a variety of model configurations
@@ -79,10 +79,94 @@ REPS = 10
 source("Simulations/createSimTibble.R")
 
 
-tot_res <- future_pmap(sims_table[1:8,], run_one_scenario, .progress = TRUE)
+tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
 
 tot_res <- reduce(tot_res, rbind)
 
-file <- "Simulations/run2.RData"
+file <- "Simulations/run1_server.RData"
 save(tot_res, file = file)
 load(file)
+
+
+### analysis of the results ###
+library(tidyverse)
+
+
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  epsilon_beta = (beta - beta_est)^2,
+  epsilon_gamma = (gamma - gamma_est)^2, 
+  q = map_chr(q, paste, collapse = ", "),
+  p_0 = map_chr(p_0, paste, collapse = ", "),
+  N = as.factor(N)
+)
+
+
+edited |>
+  group_by(beta, gamma, p_0, q, N, configuration) |>
+  summarise(
+    beta_mean_error = mean(epsilon_beta, na.rm = T),
+    gamma_mean_error = mean(epsilon_gamma, na.rm = T),
+    gamma_mean = mean(gamma_est, na.rm = T),
+    gamma_sd = sd(gamma_est, na.rm = T),
+    n = n()
+  ) |> View()
+
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
+  geom_boxplot() + 
+  facet_wrap(p_0~q) + 
+  scale_y_log10()
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() + 
+  facet_wrap(p_0~q) + 
+  scale_y_log10()
+
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
+  geom_boxplot() + 
+  facet_wrap(p_0~q) + 
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma), col = N)) +
+  geom_boxplot() + 
+  facet_wrap(p_0~q) + 
+  scale_y_log10()
+
+
+# cusum stat
+ggplot(edited, aes(y = max_cusum,x = configuration, lty = as.factor(beta), col = N)) +
+  geom_violin() + 
+  facet_wrap(p_0~q) +
+  ylim(-1, 10)
+
+# mean of the cusum stats across replicates
+
+
+## looking into individual cases ##
+
+zoom <- edited |> filter(
+  p_0 == "0.99, 0.01, 0",
+  q == "0, 0.2, 0",
+  configuration == "pK_qK_gK_bT",
+  beta == 0.2,
+  gamma == 0.1
+  )
+
+for (i in 1:nrow(zoom)) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  zoom[i, ]$y_m[[1]] |> plot()
+}
+
+z <- zoom[4, ]$y_m[[1]]
+
+## a special case
+plot(z)
