@@ -13,7 +13,10 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     return -log_likelihoods[-1] + log_likelihoods
 
 
-def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=False):
+def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, first_iter=None, stop_at_first_change=False, verbose=False):
+
+    if first_iter is None:
+        first_iter = win_size
 
     T = tf.shape(y)[0]
 
@@ -22,7 +25,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=F
     model = Model(parameter_guidance, N, None)
 
     left_window = 0
-    right_window = min(win_size, T)
+    right_window = min(first_iter, T)
 
     while right_window <= T:
 
@@ -63,6 +66,9 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, verbose=F
             model.accept_change(index_hat) 
             left_window   = tau[-1]
             right_window  = min(tau[-1] + win_size, T)
+
+            if stop_at_first_change:
+                return tau, model, right_window # returning the right window to get the iteration
 
         else:
             if right_window == T:
@@ -323,14 +329,14 @@ if __name__ == "__main__":
     # since they're given for the simulation
     changing_params_sim = {
         'gamma' : [0.1, 0.15],
-        'beta'  : [0.13, 0.10]
+        'beta'  : [0.15, 0.10]
     }
 
     X_change, Y_change = simulate(
         Model = SIR,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[50],
+        cpts=[45],
         T = 100,
         N = 100000)
 
@@ -343,8 +349,19 @@ if __name__ == "__main__":
 
     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
     # change, model, cus = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
-    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
-    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
+    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
+                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
+    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
+                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
+    change, model, stopping_t = epic(Y_change, 
+                                     N =100000,
+                                     Model = SIR, 
+                                     parameter_guidance = parameters_guidance, 
+                                     thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 1000),
+                                     first_iter=30, verbose=True, stop_at_first_change=True)
+
+
+#    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
 
 #     ### SINGLE CHANGE: change not present ###
 
