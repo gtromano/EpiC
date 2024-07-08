@@ -170,3 +170,26 @@ z <- zoom[4, ]$y_m[[1]]
 
 ## a special case
 plot(z)
+
+
+
+## looking into individual cases ##
+
+zoom <- edited |> filter(
+  p_0 == "0.95, 0.05, 0",
+  q == "0, 0.1, 0",
+  configuration == "pK_qK_gF_bT",
+  beta == 0.2,
+  gamma == 0.1
+)
+
+for (i in 1:nrow(zoom)) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  zoom[i, ]$y_m[[1]] |> plot()
+}
+
+z <- zoom[4, ]$y_m[[1]]
+
+## a special case
+plot(z)

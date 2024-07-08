@@ -349,16 +349,17 @@ if __name__ == "__main__":
 
     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
     # change, model, cus = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
-    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
-                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
-    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
-                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
     change, model, stopping_t = epic(Y_change, 
                                      N =100000,
                                      Model = SIR, 
                                      parameter_guidance = parameters_guidance, 
-                                     thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 1000),
+                                     thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 2000),
                                      first_iter=30, verbose=True, stop_at_first_change=True)
+        
+    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
+                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 2000),verbose=True)
+    change, model = epic_sequential_experimental(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance,
+                                                  thres = 25, win_size=30, likelihood = lambda: PAL(n_grad_steps = 2000),verbose=True)
 
 
 #    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)

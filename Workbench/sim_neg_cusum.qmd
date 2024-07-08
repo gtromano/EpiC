@@ -81,16 +81,17 @@ py$cusum$numpy() |> plot()
 ```
 ```{python}
 
-multiple_runs = [epic_single_change(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood =  lambda: PAL(n_grad_steps = 3000)) for i in range(10)]
+multiple_runs = [epic_single_change(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood =  lambda: PAL(n_grad_steps = 500)) for i in range(10)]
 
 ```
 
 
 ```{r}
+par(mfrow = c(2, 5))
 for (run in py$multiple_runs) {
-  plot(run[[3]]$numpy(), ylim = c(-0.1, 1))
+  plot(run[[3]]$numpy())#, ylim = c(-0.1, 1))
 }
-plot(z)
+#plot(z)
 ```
 
 
