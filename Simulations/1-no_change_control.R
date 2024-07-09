@@ -83,7 +83,7 @@ tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
 
 tot_res <- reduce(tot_res, rbind)
 
-file <- "Simulations/run1_server.RData"
+file <- "Simulations/run2_server.RData"
 save(tot_res, file = file)
 load(file)
 

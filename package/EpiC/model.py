@@ -126,7 +126,8 @@ class SIR(Model):
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
+                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -134,7 +135,8 @@ class SIR(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
                 self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
             elif key == "p_0":
@@ -257,7 +259,7 @@ class SIR_incidence(Model):
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2)) #TODO: change
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -265,7 +267,7 @@ class SIR_incidence(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1)) #TODO: change
             elif key == "q":
                 self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
             elif key == "p_0":

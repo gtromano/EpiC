@@ -83,16 +83,26 @@ from tqdm import tqdm
 def one_run(i):
   return epic_single_change(Y_matrix, N =N, Model = SIR, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL(n_grad_steps = 500))
 
-multiple_runs = [one_run(i) for i in tqdm(range(100))]
+multiple_runs = [one_run(i) for i in tqdm(range(20))]
 
 ```
 
 
 ```{r}
 out <- tibble(params = map(py$multiple_runs, \(o) o[[2]]$export_final_parameters()), cusum = map(py$multiple_runs, \(o) o[[3]]$numpy()))
-View(out)
 
-map_dbl(out$cusum, max)
+map(out$cusum, plot)
+```
+```{r}
+out$params
 ```
 
+```{python}
+import tensorflow_probability as tfp
+import tensorflow as tf
+aa = tfp.distributions.Normal(loc = -1.0, scale = 0.0).sample((1, 2))
+
+-tf.ones((1,2), dtype = tf.float32)
+
+```
 
