@@ -138,7 +138,8 @@ class SIR(Model):
                 #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
                 self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                self.params[key] = logit(0.1) * tf.ones((1,3), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -259,7 +260,8 @@ class SIR_incidence(Model):
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2)) #TODO: change
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -267,9 +269,11 @@ class SIR_incidence(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1)) #TODO: change
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
+                self.params[key] = logit(0.1) * tf.ones((1,3, 3), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -394,7 +398,8 @@ class SEIR_incidence(Model):
             if key == "beta" or key == "gamma" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                self.params[key] = -tf.ones((1, 2), dtype=tf.float32)
             else:
                 raise KeyError("Only 'beta', 'rho' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -402,9 +407,11 @@ class SEIR_incidence(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "rho" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype=tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 4, 4))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 4, 4))
+                self.params[key] = logit(0.1) * tf.ones((1, 4, 4), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32))
