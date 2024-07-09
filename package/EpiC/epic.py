@@ -55,6 +55,9 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, first_ite
         tau_star  = tau_candidate[index_hat,:]
         Q         = calQ[index_hat]
 
+        if verbose:
+            print("Statistic:" , Q)
+
         if Q > thres:
             
             if verbose:
