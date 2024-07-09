@@ -188,7 +188,8 @@ for (i in 1:nrow(zoom)) {
   zoom[i, ]$y_m[[1]] |> plot()
 }
 
-z <- zoom[4, ]$y_m[[1]]
+z <- zoom[9, ]$y_m[[1]]
 
 ## a special case
 plot(z)
+write.csv(z, file = "broken_1.csv")
