@@ -111,6 +111,7 @@ edited |>
     gamma_mean_error = mean(epsilon_gamma, na.rm = T),
     gamma_mean = mean(gamma_est, na.rm = T),
     gamma_sd = sd(gamma_est, na.rm = T),
+    cs = mean(max_cusum),
     n = n()
   ) |> View()
 
@@ -156,14 +157,12 @@ zoom <- edited |> filter(
   p_0 == "0.99, 0.01, 0",
   q == "0, 0.2, 0",
   configuration == "pK_qK_gK_bT",
-  beta == 0.2,
-  gamma == 0.1
-  )
+  beta == 0.2)
 
 for (i in 1:nrow(zoom)) {
   par(mfrow=c(2, 1))
-  zoom[i, ]$cusum[[1]] |> plot(main = i)
-  zoom[i, ]$y_m[[1]] |> plot()
+  zoom[i, ]$cusum[[1]] |> plot(main = i, xlim=c(150, 200))
+  zoom[i, ]$y_m[[1]] |> plot(xlim=c(150, 200), ylim=c(0, 100))
 }
 
 z <- zoom[4, ]$y_m[[1]]
@@ -180,7 +179,7 @@ zoom <- edited |> filter(
   q == "0, 0.1, 0",
   configuration == "pK_qK_gF_bT",
   beta == 0.2,
-  gamma == 0.1
+  abs(gamma - 0.13333333) < 0.0001
 )
 
 for (i in 1:nrow(zoom)) {
