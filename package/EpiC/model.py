@@ -414,7 +414,7 @@ class SEIR_incidence(Model):
                 self.params[key] = logit(0.1) * tf.ones((1, 4, 4), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
-                self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32))
+                self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32)) #TODO: re-think init, Poisson or Multinomial
             else:
                 raise KeyError("Only 'beta', 'gamma', 'rho', 'q', 'p_0' parameters are allowed in SIR.")
 

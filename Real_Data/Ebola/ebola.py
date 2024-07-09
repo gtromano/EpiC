@@ -11,6 +11,7 @@ sys.path.append('./package/EpiC/') # if you work from root directory
 from utils import plot_epidemic
 from epic import epic, epic_single_change
 from model import SEIR_incidence
+from simulate import simulate
 from likelihoods import PAL_incidence
 
 import pandas as pd
@@ -46,6 +47,7 @@ t_star = 70
 Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 
 ## online analysis test ##
+
 # initial population as in Lekone
 parameters_guidance = {
   "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
@@ -58,13 +60,40 @@ parameters_guidance = {
   "beta"  : True   # beta are changing, so both True
 }
 
+# monte carlo tuning
+
+from tqdm import tqdm
+
+def one_run(i):
+  simulation_param = {
+    "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
+    "q"     : [[0.0, 0.0,     0.0,     0.0],
+    	   [0.0, 0.0, 291/316,     0.0],
+    	   [0.0, 0.0,     0.0, 236/316],
+    	   [0.0, 0.0,     0.0,     0.0]],
+    "rho" : 0.05,
+    "gamma" : 0.1,  # both gamma and
+    "beta"  : 0.4   # beta are changing, so both True
+  }
+
+  X_matrix, Y_matrix = simulate(Model = SEIR_incidence, parameters_guidance = simulation_param, 
+                  change_param_values = { }, 
+                  cpts = [], T = 100, N = N)
+                  
+  change, model, cusum =  epic_single_change(Y_matrix, N =N, Model = SEIR_incidence, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL_incidence(n_grad_steps = 800))
+  return max(cusum.numpy())
+
+from tqdm import tqdm
+multiple_runs = [one_run(i) for i in tqdm(range(100))]
+mc_thres = np.quantile(multiple_runs, q = 0.99)
+
 change, model, estimate = epic(Y_change, 
                      N,
                      Model = SEIR_incidence,
                      parameter_guidance = parameters_guidance,
                      thres = 10,
                      win_size = 1,
-                     first_iter=65, # check with 60
+                     first_iter=60, # check with 60
                      stop_at_first_change=True,
                      likelihood = lambda: PAL_incidence(n_grad_steps = 800),
                      verbose=True)
@@ -80,7 +109,8 @@ model.export_final_parameters()
 
 parameters_guidance = {
   "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
-  "q"     : [[0.0, 0.0,     0.0,     0.0],
+  "q"     : 
+      [[0.0, 0.0,     0.0,     0.0],
   	   [0.0, 0.0, 291/316,     0.0],
   	   [0.0, 0.0,     0.0, 236/316],
   	   [0.0, 0.0,     0.0,     0.0]],
@@ -99,6 +129,7 @@ change, model, cusum = epic_single_change(
                      verbose=True)
 
 my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
+
 {
   p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
     p.geom_line() + 
@@ -116,7 +147,11 @@ plot_epidemic(Y_change[:, 0, 1, 2], change).show()
 
 parameters_guidance = {
   "p_0"    : False,
-  "q"      : False,
+  "q"     : 
+      [[0.0, 0.0,     0.0,     0.0],
+  	   [0.0, 0.0, 291/316,     0.0],
+  	   [0.0, 0.0,     0.0, 236/316],
+  	   [0.0, 0.0,     0.0,     0.0]],
   "rho"    : False,
   "gamma"  : False,  # both gamma and
   "beta"   : True   # beta are changing, so both True
@@ -131,10 +166,15 @@ change, model, cusum = epic_single_change(
                      likelihood = lambda: PAL_incidence(n_grad_steps = 800),
                      verbose=True)
 
+
+my_cusum_df = pd.DataFrame({"t" : range(139), "y": y, "z": y, "cusum" : cusum.numpy()})
+my_cusum_df.head(30)
+
 {
-  p.ggplot(pd.DataFrame({"t" : range(139), "cusum" : cusum.numpy()}), p.aes(x = "t", y = "cusum")) +
+  p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
     p.geom_line()
 }            
+
 
 print(change)
 out_params = model.export_final_parameters()
