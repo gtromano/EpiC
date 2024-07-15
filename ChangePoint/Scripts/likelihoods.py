@@ -59,7 +59,7 @@ class PAL(Likelihood):
 
     # added reduce retracing here
     @tf.function(jit_compile=True, reduce_retracing=True)
-    def __compute_gradient(self, model, y, cpts):
+    def compute_gradient(self, model, y, cpts):
 
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
@@ -81,7 +81,7 @@ class PAL(Likelihood):
         loss_history = []
 
         for iteration in range(self.n_grad_steps):
-            loss, gradients = self.__compute_gradient(model, y, cpts)
+            loss, gradients = self.compute_gradient(model, y, cpts)
             loss_history.append(loss)
             optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
 
