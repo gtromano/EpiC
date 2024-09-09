@@ -10,9 +10,9 @@ sys.path.append('./package/EpiC/') # if you work from root directory
 
 from utils import plot_epidemic
 from epic import epic, epic_single_change
-from model import SEIR_incidence
+from model import SEIR
 from simulate import simulate
-from likelihoods import PAL_incidence
+from likelihoods import PAL
 
 import pandas as pd
 
@@ -76,11 +76,11 @@ def one_run(i):
     "beta"  : 0.4   # beta are changing, so both True
   }
 
-  X_matrix, Y_matrix = simulate(Model = SEIR_incidence, parameters_guidance = simulation_param, 
+  X_matrix, Y_matrix = simulate(Model = SEIR, parameters_guidance = simulation_param, 
                   change_param_values = { }, 
-                  cpts = [], T = 100, N = N)
+                  cpts = [], T = 100, N = N, is_prevalence = False)
                   
-  change, model, cusum =  epic_single_change(Y_matrix, N =N, Model = SEIR_incidence, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL_incidence(n_grad_steps = 800))
+  change, model, cusum =  epic_single_change(Y_matrix, N =N, Model = SEIR, is_prevalence = False, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800))
   return max(cusum.numpy())
 
 from tqdm import tqdm
