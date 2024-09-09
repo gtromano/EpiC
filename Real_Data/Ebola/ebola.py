@@ -89,13 +89,14 @@ mc_thres = np.quantile(multiple_runs, q = 0.99)
 
 change, model, estimate = epic(Y_change, 
                      N,
-                     Model = SEIR_incidence,
+                     Model = SEIR,
                      parameter_guidance = parameters_guidance,
                      thres = 10,
+                     is_prevalence=False,
                      win_size = 1,
                      first_iter=60, # check with 60
                      stop_at_first_change=True,
-                     likelihood = lambda: PAL_incidence(n_grad_steps = 800),
+                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
                      verbose=True)
 
 model.export_final_parameters()
@@ -122,10 +123,11 @@ parameters_guidance = {
 change, model, cusum = epic_single_change(
                      Y_change, 
                      N,
-                     Model = SEIR_incidence,
+                     Model = SEIR,
+                     is_prevalence=False,
                      parameter_guidance = parameters_guidance,
                      thres = 20,
-                     likelihood = lambda: PAL_incidence(n_grad_steps = 800),
+                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
                      verbose=True)
 
 my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
@@ -160,10 +162,11 @@ parameters_guidance = {
 change, model, cusum = epic_single_change(
                      Y_change, 
                      N,
-                     Model = SEIR_incidence,
+                     Model = SEIR,
+                     is_prevalence=False, 
                      parameter_guidance = parameters_guidance,
                      thres = np.Inf,
-                     likelihood = lambda: PAL_incidence(n_grad_steps = 800),
+                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
                      verbose=True)
 
 

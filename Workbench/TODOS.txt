@@ -6,11 +6,6 @@ p_0^R = p_0^R
  
 ### We need to rewrite the likelihood_computation test for q and p_0 and do it for the scenarios that are weird in the simulation study
  
-### Maybe new code design if we bother
-
--   How to handle prevalence and incidence might require some redesigning
--   Might need to hae a make_p_0 and a make_q
- 
 ###  the user should have the option to choose the starting values, maybe some sensible default choices are:
 
 p_0^R = 0
@@ -22,3 +17,5 @@ gamma = 0.1
 -   Might need a simulation study with random initialization that show that everything stay the same
 
 ### Reconsider the Adam optimisers parameter defaults
+
+### Perhaps find a better way to avoid specifying is_incidence=False two times in prevalence models. 

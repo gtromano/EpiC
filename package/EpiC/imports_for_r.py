@@ -1,7 +1,7 @@
 import tensorflow as tf
 import numpy as np
-from model import SIR, SIR_incidence
-from likelihoods import PAL, PAL_incidence
+from model import SIR
+from likelihoods import PAL
 from simulate import simulate
 from utils import plot_epidemic
 from epic import epic, epic_single_change

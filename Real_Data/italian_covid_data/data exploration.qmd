@@ -138,7 +138,7 @@ parameters_guidance = {
 }
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model = epic(Y_matrix, N =3241813, Model = SIR_incidence, parameter_guidance = parameters_guidance, thres = 35, win_size=80, likelihood = lambda: PAL_incidence(n_grad_steps = 1000), verbose=True)
+change, model = epic(Y_matrix, N =3241813, Model = SIR, is_prevalence=False, parameter_guidance = parameters_guidance, thres = 35, win_size=80, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 1000), verbose=True)
 out_params = model.export_final_parameters()
 ```
 

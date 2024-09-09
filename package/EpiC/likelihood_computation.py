@@ -1,7 +1,7 @@
 import tensorflow as tf
 import numpy as np
 
-from model import SIR, SIR_incidence, SEIR_incidence
+from model import SIR
 from simulate import *
 from utils import *
 from likelihoods import PAL
