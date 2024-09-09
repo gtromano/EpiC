@@ -83,7 +83,7 @@ tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
 
 tot_res <- reduce(tot_res, rbind)
 
-file <- "Simulations/run1_server.RData"
+file <- "Simulations/run2_server.RData"
 save(tot_res, file = file)
 load(file)
 
@@ -111,6 +111,7 @@ edited |>
     gamma_mean_error = mean(epsilon_gamma, na.rm = T),
     gamma_mean = mean(gamma_est, na.rm = T),
     gamma_sd = sd(gamma_est, na.rm = T),
+    cs = mean(max_cusum),
     n = n()
   ) |> View()
 
@@ -156,9 +157,30 @@ zoom <- edited |> filter(
   p_0 == "0.99, 0.01, 0",
   q == "0, 0.2, 0",
   configuration == "pK_qK_gK_bT",
+  beta == 0.2)
+
+for (i in 1:nrow(zoom)) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i, xlim=c(150, 200))
+  zoom[i, ]$y_m[[1]] |> plot(xlim=c(150, 200), ylim=c(0, 100))
+}
+
+z <- zoom[4, ]$y_m[[1]]
+
+## a special case
+plot(z)
+
+
+
+## looking into individual cases ##
+
+zoom <- edited |> filter(
+  p_0 == "0.95, 0.05, 0",
+  q == "0, 0.1, 0",
+  configuration == "pK_qK_gF_bT",
   beta == 0.2,
-  gamma == 0.1
-  )
+  abs(gamma - 0.13333333) < 0.0001
+)
 
 for (i in 1:nrow(zoom)) {
   par(mfrow=c(2, 1))
@@ -166,7 +188,8 @@ for (i in 1:nrow(zoom)) {
   zoom[i, ]$y_m[[1]] |> plot()
 }
 
-z <- zoom[4, ]$y_m[[1]]
+z <- zoom[9, ]$y_m[[1]]
 
 ## a special case
 plot(z)
+write.csv(z, file = "broken_1.csv")

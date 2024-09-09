@@ -1,26 +1,5 @@
 from utils import *
 
-# TODO we want to handle all the parameters separately, so the q will be decompose in 3 scalars and same story for the p_0, but with 2 scalars
-# This decomposition should work
-# p_0^R = p_0^R
-# (1 - p_0^R)p_0^I = p_0^I
-# (1 - p_0^R)(1-p_0^I) = p_0^S
-
-# TODO We need to rewrite the likelihood_computation test for q and p_0 and do it for the scenarios that are weird in the simulation study
-
-# TODO Maybe new code design if we bother
-# How to handle prevalence and incidence might require some redesigning
-# Might need to hae a make_p_0 and a make_q
-
-# TODO  the user should have the option to choose the starting values, maybe some sensible default choices are:
-# p_0^R = 0
-# p_0^I = 0.05
-# q_S, q_I, q_R = 0.1
-# beta = 0.1
-# gamma = 0.1
-# Might need a simulation study with random initialization that show that everything stay the same
-
-
 # parent model class
 class Model():
     '''
@@ -147,7 +126,8 @@ class SIR(Model):
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = -1.0, scale = 0.25).sample((1, 2))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
+                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -155,9 +135,11 @@ class SIR(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
+                self.params[key] = logit(0.1) * tf.ones((1,3), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -218,7 +200,6 @@ class SIR(Model):
         return tf.reduce_sum(Z_tm1_t, axis = -2)
 
     def observe_t(self, x_t):
-	# q_vec = tf.concat((self.params["q_1"]))
         q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), tf.math.sigmoid(self.params["q"]))
 
         emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
@@ -279,7 +260,8 @@ class SIR_incidence(Model):
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
             else:
                 raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -287,9 +269,11 @@ class SIR_incidence(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
+                self.params[key] = logit(0.1) * tf.ones((1,3, 3), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -414,7 +398,8 @@ class SEIR_incidence(Model):
             if key == "beta" or key == "gamma" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
+                self.params[key] = -tf.ones((1, 2), dtype=tf.float32)
             else:
                 raise KeyError("Only 'beta', 'rho' and 'gamma' parameters are allowed to change in SIR.")
         
@@ -422,12 +407,14 @@ class SEIR_incidence(Model):
         for key in self.statio_par_keys:
             if key == "beta" or key == "rho" or key == "gamma":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
+                self.params[key] = -tf.ones((1), dtype=tf.float32)
             elif key == "q":
-                self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 4, 4))
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 4, 4))
+                self.params[key] = logit(0.1) * tf.ones((1, 4, 4), dtype = tf.float32) #TODO: check that this works
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
-                self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32))
+                self.params[key] =  logit(tf.convert_to_tensor([[97/100, 1/100, 1/100, 1/100]], dtype = tf.float32)) #TODO: re-think init, Poisson or Multinomial
             else:
                 raise KeyError("Only 'beta', 'gamma', 'rho', 'q', 'p_0' parameters are allowed in SIR.")
 
