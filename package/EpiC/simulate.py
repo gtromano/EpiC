@@ -2,9 +2,9 @@ import tensorflow as tf
 import tensorflow_probability as tfp
 import numpy as np
 
-from model import SIR, SIR_incidence, SEIR_incidence
+from model import SIR, SEIR
 
-def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
+def simulate(Model, parameters_guidance, change_param_values, cpts, T, N, is_prevalence = True):
 
     '''
     Model is a constructor for a class Model()
@@ -25,7 +25,7 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N):
                 raise KeyError("Length of the parameter values for the changing parameter is not equal to the length of the segments (cpts + 1).")
 
     
-    model = Model(parameters_guidance = parameters_guidance, N = N, change_param_values = change_param_values)
+    model = Model(parameters_guidance = parameters_guidance, N = N, change_param_values = change_param_values, is_prevalence = is_prevalence)
     
     # initializing the simulation changepoint tensor
     cpts = tf.convert_to_tensor(np.array([cpts]), dtype = tf.int32)
@@ -161,17 +161,19 @@ if __name__ == "__main__":
         N = 10000)
     
     X_change_incidence, Y_change_incidence = simulate(
-        Model = SIR_incidence,
+        Model = SIR,
         parameters_guidance = parameters_sim_incidence,
         change_param_values=changing_params_sim,
+        is_prevalence= False,
         cpts=[30, 100],
         T = 200,
         N = 10000)    
     
     X_change_SEIR_incidence, Y_change_SEIR_incidence = simulate(
-        Model = SEIR_incidence,
+        Model = SEIR,
         parameters_guidance = parameters_sim_SEIR_incidence,
         change_param_values=changing_params_sim,
+        is_prevalence=False,
         cpts=[30, 100],
         T = 200,
         N = 10000)

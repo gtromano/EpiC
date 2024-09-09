@@ -72,8 +72,89 @@ class Model():
 
 # TODO probably have a class prevalence model and incidence model and the the different SIR, SEIR etc...
 
+
 # inherited model childer (SIR)
-class SIR(Model):
+class CompartmentalModel(Model):
+
+    '''
+    Compartmental Model (SIR and SEIR) parameters keys and parameters type:
+    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
+    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
+    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
+    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
+
+    TODO: write a function that checks all were fed in a way or another
+
+    '''
+
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence=True) -> None:
+        super().__init__(parameters_guidance, N, change_param_values)
+
+        self.is_prevalence = is_prevalence
+        if is_prevalence:
+            # assigning the step and observe functions to the prevalence model
+            self.step_0 = self.step_0_prevalence
+            self.step_t = self.step_t_prevalence
+            self.observe_t = self.observe_t_prevalence
+        else:
+            # assigning the step and observe functions to the incidence model
+            self.step_0 = self.step_0_incidence
+            self.step_t = self.step_t_incidence
+            self.observe_t = self.observe_t_incidence
+
+
+    # initial step of the SIR model
+    def step_0_prevalence(self):
+        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
+        return X_0.sample()
+    
+    def step_t_prevalence(self, x_tm1, t, T, cpts):
+        
+        K_tm1 = self.make_K(x_tm1, t, T, cpts)
+
+        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
+
+        Z_tm1_t = multinomial_kernel.sample()
+
+        return tf.reduce_sum(Z_tm1_t, axis = -2)
+
+    def observe_t_prevalence(self, x_t):
+        q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), tf.math.sigmoid(self.params["q"]))
+
+        emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
+
+        return emission_distribution.sample()    
+    
+    # initial step of the SIR model
+    def step_0_incidence(self):
+        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
+        return tf.linalg.diag(X_0.sample())
+    
+    
+    def step_t_incidence(self, Z_tm2_tm1, t, T, cpts):
+        
+        # x is the expected state
+        x_tm1 = tf.reduce_sum(Z_tm2_tm1, axis = -2)
+
+        K_tm1 = self.make_K(x_tm1, t, T, cpts)
+
+        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
+
+        Z_tm1_t = multinomial_kernel.sample()
+
+        return Z_tm1_t
+
+
+    def observe_t_incidence(self, Z_tm1_t):
+        q_expanded = tf.einsum("pij,pij->pij", tf.ones(tf.shape(Z_tm1_t)), tf.math.sigmoid(self.params["q"]))
+
+        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = q_expanded)
+
+        return emission_distribution.sample()
+
+
+# inherited model childer (SIR)
+class SIR(CompartmentalModel):
 
     '''
     SIR parameters keys and parameters type:
@@ -86,8 +167,8 @@ class SIR(Model):
 
     '''
 
-    def __init__(self, parameters_guidance, N, change_param_values) -> None:
-        super().__init__(parameters_guidance, N, change_param_values)
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True) -> None:
+        super().__init__(parameters_guidance, N, change_param_values, is_prevalence)
         self.__known_params_init()
         if change_param_values is not None:
             # here we are in the simulation case
@@ -139,7 +220,11 @@ class SIR(Model):
                 self.params[key] = -tf.ones((1), dtype = tf.float32)
             elif key == "q":
                 #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
-                self.params[key] = logit(0.1) * tf.ones((1,3), dtype = tf.float32) #TODO: check that this works
+                if self.is_prevalence:
+                    self.params[key] = logit(0.1) * tf.ones((1,3), dtype = tf.float32) #TODO: check that this works
+                else:
+                    self.params[key] = logit(0.1) * tf.ones((1,3, 3), dtype = tf.float32) #TODO: check that this works
+
             elif key == "p_0":
                 # initializing giving more weight to the initial distibution
                 self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
@@ -183,183 +268,21 @@ class SIR(Model):
         K_x_row_3 = tf.concat((tf.zeros(tf.shape(prob_SI)), tf.zeros(tf.shape(prob_SI)),  tf.ones(tf.shape(prob_SI)) ), axis = -1)
 
         return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
-    
-    # initial step of the SIR model
-    def step_0(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
-        return X_0.sample()
-    
-    def step_t(self, x_tm1, t, T, cpts):
-        
-        K_tm1 = self.make_K(x_tm1, t, T, cpts)
 
-        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
-
-        Z_tm1_t = multinomial_kernel.sample()
-
-        return tf.reduce_sum(Z_tm1_t, axis = -2)
-
-    def observe_t(self, x_t):
-        q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), tf.math.sigmoid(self.params["q"]))
-
-        emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
-
-        return emission_distribution.sample()
-    
-# inherited model childer (SIR)
-class SIR_incidence(Model):
-
-    '''
-    SIR parameters keys and parameters type:
-    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
-    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
-    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
-    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
-
-    TODO: write a function that checks all were fed in a way or another
-
-    '''
-
-    def __init__(self, parameters_guidance, N, change_param_values) -> None:
-        super().__init__(parameters_guidance, N, change_param_values)
-        self.__known_params_init()
-        if change_param_values is not None:
-            # here we are in the simulation case
-            self.__sim_parameter_init()
-        else:
-            # here we are in the estimation case
-            self.__init_unknown_parameters()
-
-
-    def __known_params_init(self):
-        for key in self.known_par_keys:
-            if key == "beta" or key == "gamma":
-                # TODO: add a check that the parameter guidance is of length 1
-                self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
-            elif key == "q":
-                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
-            elif key == "p_0":
-                if np.sum(self.params_guidance[key]) != 1:
-                    raise KeyError("'p' vector needs to sum to 1")
-                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
-            else:
-                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
-
-    def __sim_parameter_init(self):
-        # sampling the changing parameters
-        for key in self.change_par_keys:
-            if key == "beta" or key == "gamma":
-                self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
-            else:
-                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
-
- 
-    def __init_unknown_parameters(self):
-        # sampling the changing parameters
-        for key in self.change_par_keys:
-            if key == "beta" or key == "gamma":
-                # sample is drawn from a normal since it's on an unconstrained (log) scale
-                # 2 is for the pre-change and post-change param
-                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 2))
-                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
-            else:
-                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
-        
-        # sampling the stationary parameters
-        for key in self.statio_par_keys:
-            if key == "beta" or key == "gamma":
-                # sample is drawn from a normal since it's on an unconstrained (log) scale
-                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
-                self.params[key] = -tf.ones((1), dtype = tf.float32)
-            elif key == "q":
-                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3, 3))
-                self.params[key] = logit(0.1) * tf.ones((1,3, 3), dtype = tf.float32) #TODO: check that this works
-            elif key == "p_0":
-                # initializing giving more weight to the initial distibution
-                self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
-            else:
-                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
-
-    def export_final_parameters(self):
-        out_dict = {}
-        for key, value in self.params.items():
-            if key == "beta" or key == "gamma":
-                out_dict[key] = tf.exp(value).numpy()
-            else:
-                out_dict[key] = tf.math.sigmoid(value).numpy()
-        return(out_dict)
-
-
-    def make_K(self, Z, t, T, cpts):
-        
-        # x is the expected state
-        x = tf.reduce_sum(Z, axis = -2)
-        
-        norm_N = tf.reduce_sum(x, axis = -1)
-
-        if self.params_guidance["beta"] is True:
-            beta_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta']), T)
-            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_t, x[...,1]/norm_N))
-        else:
-            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['beta']), x[...,1]/norm_N))
-
-        if self.params_guidance["gamma"] is True:
-            gamma_t = self.choose_param(t, cpts, tf.math.exp(self.params['gamma']), T)
-            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, tf.ones(tf.shape(x[...,1]))))
-        else:
-            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['gamma']), tf.ones(tf.shape(x[...,1]))))
-
-
-        prob_SI = tf.expand_dims(prob_SI, axis = -1)
-        prob_IR = tf.expand_dims(prob_IR, axis = -1)
-
-        K_x_row_1 = tf.concat((             1 -  prob_SI  ,                   prob_SI  , tf.zeros(tf.shape(prob_SI)) ), axis = -1)
-        K_x_row_2 = tf.concat((tf.zeros(tf.shape(prob_SI)),               1 - prob_IR  ,                   prob_IR   ), axis = -1)
-        K_x_row_3 = tf.concat((tf.zeros(tf.shape(prob_SI)), tf.zeros(tf.shape(prob_SI)),  tf.ones(tf.shape(prob_SI)) ), axis = -1)
-
-        return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
-    
-    # initial step of the SIR model
-    def step_0(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
-        return tf.linalg.diag(X_0.sample())
-    
-    def step_t(self, Z_tm2_tm1, t, T, cpts):
-        
-        K_tm1 = self.make_K(Z_tm2_tm1, t, T, cpts)
-        x_tm1 = tf.reduce_sum(Z_tm2_tm1, axis = -2)
-
-        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
-
-        Z_tm1_t = multinomial_kernel.sample()
-
-        return Z_tm1_t
-
-    def observe_t(self, Z_tm1_t):
-        q_expanded = tf.einsum("pij,pij->pij", tf.ones(tf.shape(Z_tm1_t)), tf.math.sigmoid(self.params["q"]))
-
-        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = q_expanded)
-
-        return emission_distribution.sample()
     
   
 # inherited model childer (SIR)
-class SEIR_incidence(Model):
+class SEIR(CompartmentalModel):
 
     #TODO change doc
     '''
-    SIR parameters keys and parameters type:
-    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
-    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
-    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
-    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
 
     TODO: write a function that checks all were fed in a way or another
 
     '''
 
-    def __init__(self, parameters_guidance, N, change_param_values) -> None:
-        super().__init__(parameters_guidance, N, change_param_values)
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True) -> None:
+        super().__init__(parameters_guidance, N, change_param_values, is_prevalence)
         self.__known_params_init()
         if change_param_values is not None:
             # here we are in the simulation case
@@ -427,10 +350,8 @@ class SEIR_incidence(Model):
                 out_dict[key] = tf.math.sigmoid(value).numpy()
         return(out_dict)
 
-    def make_K(self, Z, t, T, cpts):
+    def make_K(self, x, t, T, cpts):
         
-        # x is the expected state
-        x = tf.reduce_sum(Z, axis = -2)
         
         norm_N = tf.reduce_sum(x, axis = -1)
 
@@ -464,110 +385,3 @@ class SEIR_incidence(Model):
 
         return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3, K_x_row_4), axis = -2)
     
-    # initial step of the SIR model
-    def step_0(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
-        return tf.linalg.diag(X_0.sample())
-    
-    def step_t(self, Z_tm2_tm1, t, T, cpts):
-        
-        K_tm1 = self.make_K(Z_tm2_tm1, t, T, cpts)
-        x_tm1 = tf.reduce_sum(Z_tm2_tm1, axis = -2)
-
-        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
-
-        Z_tm1_t = multinomial_kernel.sample()
-
-        return Z_tm1_t
-
-    def observe_t(self, Z_tm1_t):
-        q_expanded = tf.einsum("pij,pij->pij", tf.ones(tf.shape(Z_tm1_t)), tf.math.sigmoid(self.params["q"]))
-
-        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = q_expanded)
-
-        return emission_distribution.sample()
-
-
-     
-if __name__ == "__main__":
-    parameters_test = {
-        "p1" : True,    # changes and is estimated
-        "p2" : True,    # changes and is estimated
-        "p3" : 456,     # is known and given
-        "p4" : False,   # stationary and is estimated
-        "p5" : True,    # changes and is estimated
-        "p6" : False    # stationary and is estimated
-     }
-    test = SIR(parameters_test, 12345)
-    # these keys will be used to access the dictionary of parameters "params"
-    # TO WRITE but see an example in simulate on how to create and access this 
-    # parameter dictionary
-    print(test.change_par_keys)
-    print(test.statio_par_keys)
-    print(test.known_par_keys)
-
-    ### OLD SIMULATION ###
-
-    # ### trying to recreate the simulation with just the changing beta
-    # parameters_sim = {
-    #     "p_0"    : [0.99, 0.01, 0.0],
-    #     "q"     : [0.0, 0.1, 0.0],
-    #     "gamma" : 0.1,
-    #     "beta"  : True
-    # }
-
-    # # creating a new model for the simulation
-    # sim_model = SIR(parameters_sim, N=10000)
-
-    # # this bit is just for the changing parameters that do not need to be estimated
-    # # since they're given for the simulation
-    # changing_params_sim = {
-    #     "beta" :[.2, .05, .5]
-    # }
-
-    # X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
-
-    # import pandas as pd
-    # import plotnine as p
-
-    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    # print(
-    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-    #     + p.geom_line(color="red")
-    #     + p.labs(title="", x="Time Steps", y="Y Change")
-    #     + p.theme_bw()  
-    # )
-
-    # ### NEW SIMULATION ###
-    # # just change in gamma
-    
-    # ### trying to recreate the simulation with just the changing beta
-    # parameters_sim = {
-    #     "p_0"    : [0.99, 0.01, 0.0],
-    #     "q"     : [0.0, 0.1, 0.0],
-    #     "gamma" : True,
-    #     "beta"  : 0.1
-    # }
-
-    # # creating a new model for the simulation
-    # sim_model = SIR(parameters_sim, N=10000)
-
-    # # this bit is just for the changing parameters that do not need to be estimated
-    # # since they're given for the simulation
-    # changing_params_sim = {
-    #     "gamma" :[.3, 0.05, .5]
-    # }
-
-    # X_change, Y_change = sim_model.simulate(change_param_values=changing_params_sim, cpts=[30, 100], T = 200)
-
-    # import pandas as pd
-    # import plotnine as p
-
-    # df = pd.DataFrame({"time_steps": np.arange(1, 201), "Y_change": Y_change[:, 0, 1]})
-    # print(
-    #     p.ggplot(df, p.aes(x="time_steps", y="Y_change"))
-    #     + p.geom_line(color="red")
-    #     + p.labs(title="", x="Time Steps", y="Y Change")
-    #     + p.theme_bw()  
-    # )
-
