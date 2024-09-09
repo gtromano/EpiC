@@ -1,12 +1,15 @@
 ### we want to handle all the parameters separately, so the q will be decompose in 3 scalars and same story for the p_0, but with 2 scalars
+(Florian and Lorenzo)
 This decomposition should work
 p_0^R = p_0^R
 (1 - p_0^R)p_0^I = p_0^I
 (1 - p_0^R)(1-p_0^I) = p_0^S
  
 ### We need to rewrite the likelihood_computation test for q and p_0 and do it for the scenarios that are weird in the simulation study
- 
+(Florian and Gaetano)
+
 ###  the user should have the option to choose the starting values, maybe some sensible default choices are:
+(Low priority)
 
 p_0^R = 0
 p_0^I = 0.05
@@ -17,5 +20,7 @@ gamma = 0.1
 -   Might need a simulation study with random initialization that show that everything stay the same
 
 ### Reconsider the Adam optimisers parameter defaults
+(Check other tests - Florian and Gaetano)
 
 ### Perhaps find a better way to avoid specifying is_incidence=False two times in prevalence models. 
+(Medium priority)
