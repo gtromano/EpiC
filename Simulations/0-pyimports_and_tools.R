@@ -2,7 +2,7 @@ library(reticulate)
 
 ## import Epic from python ##
 use_python(".venv/bin/python")
-source_python("ChangePoint/Scripts/imports_for_r.py")
+source_python("package/EpiC/imports_for_r.py")
 
 
 convert_data_to_R <- function(data) {
