@@ -26,7 +26,7 @@ class PAL(Likelihood):
         if not model.is_prevalence:
             raise KeyError("The model is an incidence model. Please call PAL with argument is_prevalence=False")
 
-        lambda_0 = model.N * tf.math.sigmoid(model.params["p_0"])
+        lambda_0 = model.N * model.make_p_0()
         initial_likelihood = tf.zeros(tf.shape(lambda_0)[:-1])
 
         def body(input, t):
@@ -36,7 +36,7 @@ class PAL(Likelihood):
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             lambda_t_tm1 = self.__poisson_prediction_prevalence(lambda_tm1, K_lambda_tm1)
 
-            lambda_t, log_likelihood_increment = self.__poisson_update_prevalence(lambda_t_tm1, tf.math.sigmoid(model.params["q"]), y[t,...])
+            lambda_t, log_likelihood_increment = self.__poisson_update_prevalence(lambda_t_tm1, model.make_q_prevalence(), y[t,...])
 
             return lambda_t, log_likelihood_increment
 
@@ -83,7 +83,7 @@ class PAL(Likelihood):
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             Lambda_t_tm1 = self.__poisson_prediction_incidence(Lambda_tm1, K_lambda_tm1)
 
-            Lambda_t, log_likelihood_increment = self.__poisson_update_incidence(Lambda_t_tm1, tf.math.sigmoid(model.params["q"]), y[t,...])
+            Lambda_t, log_likelihood_increment = self.__poisson_update_incidence(Lambda_t_tm1, model.make_q_incidence(), y[t,...])
 
             return Lambda_t, log_likelihood_increment
 

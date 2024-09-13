@@ -70,20 +70,10 @@ class Model():
         for key in self.statio_par_keys + self.known_par_keys:
             self.params[key] = self.params[key][index_hat,...] # A[1:2,...] = A[1:2]
 
-# TODO probably have a class prevalence model and incidence model and the the different SIR, SEIR etc...
 
-
-# inherited model childer (SIR)
 class CompartmentalModel(Model):
 
     '''
-    Compartmental Model (SIR and SEIR) parameters keys and parameters type:
-    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
-    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
-    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
-    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
-
-    TODO: write a function that checks all were fed in a way or another
 
     '''
 
@@ -96,6 +86,7 @@ class CompartmentalModel(Model):
             self.step_0 = self.step_0_prevalence
             self.step_t = self.step_t_prevalence
             self.observe_t = self.observe_t_prevalence
+            
         else:
             # assigning the step and observe functions to the incidence model
             self.step_0 = self.step_0_incidence
@@ -105,7 +96,9 @@ class CompartmentalModel(Model):
 
     # initial step of the SIR model
     def step_0_prevalence(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
+        
+        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = self.make_p_0())
+        
         return X_0.sample()
     
     def step_t_prevalence(self, x_tm1, t, T, cpts):
@@ -119,15 +112,16 @@ class CompartmentalModel(Model):
         return tf.reduce_sum(Z_tm1_t, axis = -2)
 
     def observe_t_prevalence(self, x_t):
-        q_expanded = tf.einsum("pi,pi->pi", tf.ones(tf.shape(x_t)), tf.math.sigmoid(self.params["q"]))
 
-        emission_distribution = tfp.distributions.Binomial(x_t, probs = q_expanded)
+        emission_distribution = tfp.distributions.Binomial(x_t, probs = self.make_q_prevalence())
 
         return emission_distribution.sample()    
     
     # initial step of the SIR model
     def step_0_incidence(self):
-        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = tf.math.sigmoid(self.params["p_0"]))
+        
+        X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = self.make_p_0())
+    
         return tf.linalg.diag(X_0.sample())
     
     
@@ -146,9 +140,8 @@ class CompartmentalModel(Model):
 
 
     def observe_t_incidence(self, Z_tm1_t):
-        q_expanded = tf.einsum("pij,pij->pij", tf.ones(tf.shape(Z_tm1_t)), tf.math.sigmoid(self.params["q"]))
 
-        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = q_expanded)
+        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = self.make_q_incidence())
 
         return emission_distribution.sample()
 
@@ -157,11 +150,20 @@ class CompartmentalModel(Model):
 class SIR(CompartmentalModel):
 
     '''
-    SIR parameters keys and parameters type:
-    "p_0"   : initial distribution, 3 dimentional non-negative numeric summing to 1
-    "q"     : emission distribution, 3 dimentional numeric in [0, 1]
-    "gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
-    "beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
+    SIR parameters keys and parameters type, 
+    for the initial distribution:
+	"p_0R"  : initial probability of being removed, numeric in [0, 1]
+	"p_0I"  : initial probability of being infected given being either susceptible or infected, numeric in [0, 1]
+    for emission distribution, if prevalence:
+	"q_S"   : probability of observing susceptible, numeric in [0, 1]
+	"q_I"   : probability of observing infected, numeric in [0, 1]
+	"q_R"   : probability of observing removed, numeric in [0, 1]
+    for emission distribution, if incidence:
+	"q_SI"  : probability of observing new infected, numeric in [0, 1]
+	"q_IR"  : probability of observing new removed, numeric in [0, 1]
+    for the dynamics:
+	"gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
+	"beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
 
     TODO: write a function that checks all were fed in a way or another
 
@@ -183,14 +185,14 @@ class SIR(CompartmentalModel):
             if key == "beta" or key == "gamma":
                 # TODO: add a check that the parameter guidance is of length 1
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
-            elif key == "q":
-                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
-            elif key == "p_0":
-                if np.sum(self.params_guidance[key]) != 1:
-                    raise KeyError("'p' vector needs to sum to 1")
-                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+                self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                # if np.sum(self.params_guidance[key]) != 1:
+                #     raise KeyError("'p' vector needs to sum to 1")
+                self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
             else:
-                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
+                raise KeyError("Some parameters are not allowed in SIR.")
 
     def __sim_parameter_init(self):
         # sampling the changing parameters
@@ -198,7 +200,7 @@ class SIR(CompartmentalModel):
             if key == "beta" or key == "gamma":
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
             else:
-                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
+                raise KeyError("Some parameters are not allowed in SIR.")
 
  
     def __init_unknown_parameters(self):
@@ -210,26 +212,21 @@ class SIR(CompartmentalModel):
                 # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
                 self.params[key] = -tf.ones((1,2), dtype = tf.float32)
             else:
-                raise KeyError("Only 'beta' and 'gamma' parameters are allowed to change in SIR.")
+                raise KeyError("Some parameters are not allowed in SIR.")
         
         # sampling the stationary parameters
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
-                # sample is drawn from a normal since it's on an unconstrained (log) scale
-                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1))
                 self.params[key] = -tf.ones((1), dtype = tf.float32)
-            elif key == "q":
-                #self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 1.0).sample((1, 3))
-                if self.is_prevalence:
-                    self.params[key] = logit(0.1) * tf.ones((1,3), dtype = tf.float32) #TODO: check that this works
-                else:
-                    self.params[key] = logit(0.1) * tf.ones((1,3, 3), dtype = tf.float32) #TODO: check that this works
+                
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+                self.params[key] = logit(tf.convert_to_tensor([[0.1]], dtype = tf.float32))
 
-            elif key == "p_0":
-                # initializing giving more weight to the initial distibution
-                self.params[key] =  logit(tf.convert_to_tensor([[98/100, 1/100, 1/100]], dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                self.params[key] =  logit(tf.convert_to_tensor([[1/100]], dtype = tf.float32))
+                
             else:
-                raise KeyError("Only 'beta', 'gamma', 'q', 'p_0' parameters are allowed in SIR.")
+                raise KeyError("Some parameters are not allowed in SIR.")
 
     def export_final_parameters(self):
         out_dict = {}
@@ -240,11 +237,16 @@ class SIR(CompartmentalModel):
                 out_dict[key] = tf.math.sigmoid(value).numpy()
         return(out_dict)
 
+    def make_p_0(self):
+
+        p_0S = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))
+        p_0I = (1 - tf.math.sigmoid(self.params["p_0R"]))*tf.math.sigmoid(self.params["p_0I"])
+        p_0R = tf.math.sigmoid(self.params["p_0R"])
+        
+        return tf.concat((p_0S, p_0I, p_0R), axis = -1)
 
     def make_K(self, x, t, T, cpts):
-        
-        # x is the expected state
-        
+
         norm_N = tf.reduce_sum(x, axis = -1)
 
         if self.params_guidance["beta"] is True:
@@ -259,7 +261,6 @@ class SIR(CompartmentalModel):
         else:
             prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['gamma']), tf.ones(tf.shape(x[...,1]))))
 
-
         prob_SI = tf.expand_dims(prob_SI, axis = -1)
         prob_IR = tf.expand_dims(prob_IR, axis = -1)
 
@@ -268,7 +269,22 @@ class SIR(CompartmentalModel):
         K_x_row_3 = tf.concat((tf.zeros(tf.shape(prob_SI)), tf.zeros(tf.shape(prob_SI)),  tf.ones(tf.shape(prob_SI)) ), axis = -1)
 
         return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
-
+    
+    def make_q_prevalence(self):
+        
+        return tf.math.sigmoid(tf.concat((self.params["q_S"], self.params["q_I"], self.params["q_R"]), axis = -1))
+    
+    def make_q_incidence(self):        
+        
+        zero = tf.zeros((1,1,1))
+        q_SI = tf.expand_dims(tf.math.sigmoid(self.params["q_SI"]), axis = -1)
+        q_IR = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
+    
+        Q_row_1 = tf.concat(( zero, q_SI, zero), axis = -1)
+        Q_row_2 = tf.concat(( zero, zero, q_IR), axis = -1)
+        Q_row_3 = tf.concat(( zero, zero, zero), axis = -1)
+        
+        return tf.concat((Q_row_1, Q_row_2, Q_row_3), axis =-2)
     
   
 # inherited model childer (SIR)

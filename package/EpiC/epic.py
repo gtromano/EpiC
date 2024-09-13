@@ -210,8 +210,11 @@ if __name__ == "__main__":
 
     # change in beta and gamma
     parameters_sim = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
+        "p_0I"  : 0.01,
+        "p_0R"  : 0.01,
+        "q_S"   : 0.0,
+        "q_I"   : 0.1,
+        "q_R"   : 0.0,
         "gamma" : True,  # both gamma and 
         "beta"  : True   # beta are changing, so both True
     }
@@ -232,21 +235,29 @@ if __name__ == "__main__":
         N = 100000)
 
     parameters_guidance = {
-        "p_0"    : [0.99, 0.01, 0.0],
-        "q"     : [0.0, 0.1, 0.0],
+        "p_0I"  : 0.01,
+        "p_0R"  : 0.01,
+        "q_S"   : 0.0,
+        "q_I"   : False,
+        "q_R"   : 0.0,
         "gamma" : True, 
         "beta"  : True 
     }
 
     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-    # change, model, cus = epic_single_change(Y_change, N =100000, Model = SIR, parameter_guidance = parameters_guidance, thres = 50, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
-    change, model, stopping_t = epic(Y_change, 
-                                     N =100000,
-                                     Model = SIR, 
-                                     parameter_guidance = parameters_guidance, 
-                                     thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 2000),
-                                     first_iter=44, verbose=True, stop_at_first_change=True)
-        
+    change, model, cus = epic_single_change(Y_change, 
+                                            N =100000, 
+                        		    Model = SIR, 
+                        		    parameter_guidance = parameters_guidance, 
+                        		    thres = 50, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+    
+    change
+#     change, model, stopping_t = epic(Y_change, 
+#                                      N =100000,
+#                                      Model = SIR, 
+#                                      parameter_guidance = parameters_guidance, 
+#                                      thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 500),
+#                                      first_iter=44, verbose=True, stop_at_first_change=True)
 
 #    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
 
