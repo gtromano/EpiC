@@ -4,6 +4,8 @@ This decomposition should work
 p_0^R = p_0^R
 (1 - p_0^R)p_0^I = p_0^I
 (1 - p_0^R)(1-p_0^I) = p_0^S
+
+### Think about a solution for q (have the single scalars value)
  
 ### We need to rewrite the likelihood_computation test for q and p_0 and do it for the scenarios that are weird in the simulation study
 (Florian and Gaetano)
