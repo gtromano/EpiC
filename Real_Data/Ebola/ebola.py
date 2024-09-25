@@ -48,58 +48,58 @@ Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 
 ## online analysis test ##
 
-# initial population as in Lekone
-parameters_guidance = {
-  "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
-  "q"     : [[0.0, 0.0,     0.0,     0.0],
-  	   [0.0, 0.0, 291/316,     0.0],
-  	   [0.0, 0.0,     0.0, 236/316],
-  	   [0.0, 0.0,     0.0,     0.0]],
-  "rho" : False,
-  "gamma" : False,  # both gamma and
-  "beta"  : True   # beta are changing, so both True
-}
+# # initial population as in Lekone
+# parameters_guidance = {
+#   "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
+#   "q"     : [[0.0, 0.0,     0.0,     0.0],
+#   	   [0.0, 0.0, 291/316,     0.0],
+#   	   [0.0, 0.0,     0.0, 236/316],
+#   	   [0.0, 0.0,     0.0,     0.0]],
+#   "rho" : False,
+#   "gamma" : False,  # both gamma and
+#   "beta"  : True   # beta are changing, so both True
+# }
 
-# monte carlo tuning
+# # monte carlo tuning
 
-from tqdm import tqdm
+# from tqdm import tqdm
 
-def one_run(i):
-  simulation_param = {
-    "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
-    "q"     : [[0.0, 0.0,     0.0,     0.0],
-    	   [0.0, 0.0, 291/316,     0.0],
-    	   [0.0, 0.0,     0.0, 236/316],
-    	   [0.0, 0.0,     0.0,     0.0]],
-    "rho" : 0.05,
-    "gamma" : 0.1,  # both gamma and
-    "beta"  : 0.4   # beta are changing, so both True
-  }
+# def one_run(i):
+#   simulation_param = {
+#     "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
+#     "q"     : [[0.0, 0.0,     0.0,     0.0],
+#     	   [0.0, 0.0, 291/316,     0.0],
+#     	   [0.0, 0.0,     0.0, 236/316],
+#     	   [0.0, 0.0,     0.0,     0.0]],
+#     "rho" : 0.05,
+#     "gamma" : 0.1,  # both gamma and
+#     "beta"  : 0.4   # beta are changing, so both True
+#   }
 
-  X_matrix, Y_matrix = simulate(Model = SEIR, parameters_guidance = simulation_param, 
-                  change_param_values = { }, 
-                  cpts = [], T = 100, N = N, is_prevalence = False)
+#   X_matrix, Y_matrix = simulate(Model = SEIR, parameters_guidance = simulation_param, 
+#                   change_param_values = { }, 
+#                   cpts = [], T = 100, N = N, is_prevalence = False)
                   
-  change, model, cusum =  epic_single_change(Y_matrix, N =N, Model = SEIR, is_prevalence = False, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800))
-  return max(cusum.numpy())
+#   change, model, cusum =  epic_single_change(Y_matrix, N =N, Model = SEIR, is_prevalence = False, parameter_guidance = parameters_guidance, thres = np.Inf, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800))
+#   return max(cusum.numpy())
 
-from tqdm import tqdm
-multiple_runs = [one_run(i) for i in tqdm(range(100))]
-mc_thres = np.quantile(multiple_runs, q = 0.99)
+# from tqdm import tqdm
+# multiple_runs = [one_run(i) for i in tqdm(range(100))]
+# mc_thres = np.quantile(multiple_runs, q = 0.99)
 
-change, model, estimate = epic(Y_change, 
-                     N,
-                     Model = SEIR,
-                     parameter_guidance = parameters_guidance,
-                     thres = 10,
-                     is_prevalence=False,
-                     win_size = 1,
-                     first_iter=60, # check with 60
-                     stop_at_first_change=True,
-                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
-                     verbose=True)
+# change, model, estimate = epic(Y_change, 
+#                      N,
+#                      Model = SEIR,
+#                      parameter_guidance = parameters_guidance,
+#                      thres = 10,
+#                      is_prevalence=False,
+#                      win_size = 1,
+#                      first_iter=60, # check with 60
+#                      stop_at_first_change=True,
+#                      likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
+#                      verbose=True)
 
-model.export_final_parameters()
+# model.export_final_parameters()
 
 
 
@@ -108,27 +108,41 @@ model.export_final_parameters()
 ## offline analysis ##
 ######################
 
-parameters_guidance = {
-  "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
-  "q"     : 
-      [[0.0, 0.0,     0.0,     0.0],
-  	   [0.0, 0.0, 291/316,     0.0],
-  	   [0.0, 0.0,     0.0, 236/316],
-  	   [0.0, 0.0,     0.0,     0.0]],
-  "rho" : False,
-  "gamma" : False,  # both gamma and
-  "beta"  : True   # beta are changing, so both True
-}
+# parameters_guidance = {
+#   "p_0"    : [5364495/5364501, 6/5364501, 0, 0],
+#   "q"     : 
+#       [[0.0, 0.0,     0.0,     0.0],
+#   	   [0.0, 0.0, 291/316,     0.0],
+#   	   [0.0, 0.0,     0.0, 236/316],
+#   	   [0.0, 0.0,     0.0,     0.0]],
+#   "rho" : False,
+#   "gamma" : False,  # both gamma and
+#   "beta"  : True   # beta are changing, so both True
+# }
 
-change, model, cusum = epic_single_change(
-                     Y_change, 
-                     N,
-                     Model = SEIR,
-                     is_prevalence=False,
-                     parameter_guidance = parameters_guidance,
-                     thres = 20,
-                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
-                     verbose=True)
+parameters_guidance = {
+        "p_0I"  : False,
+        "p_0R"  : False,
+        "q_SE"  : 0.0,
+        "q_EI"  : 291/316,
+        "q_IR"  : 236/316,
+        "gamma" : False,  # both gamma and
+        "rho"   : False, 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+# {'gamma': array([0.24737206, 1.0435302 ], dtype=float32), 
+#  'beta': array([0.41965127, 0.1640001 ], dtype=float32), 
+#  'p_0I': array([5.009822e-05], dtype=float32), 'p_0R': array([0.01541424], dtype=float32), 
+#  'q_SE': array([0.00054976], dtype=float32), 'q_EI': array([0.01430308], dtype=float32), 'q_IR': array([0.01158308], dtype=float32), 
+#  'rho': 0.08395213}
+
+change, model, cus = epic_single_change(Y_change, 
+                                        N, 
+					Model = SEIR,
+					is_prevalence=False,
+                        		parameter_guidance = parameters_guidance, 
+                        		thres = 20, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 2000), verbose=True)
 
 my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
 
