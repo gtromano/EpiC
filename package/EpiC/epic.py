@@ -235,8 +235,8 @@ if __name__ == "__main__":
         N = 100000)
 
     parameters_guidance = {
-        "p_0I"  : 0.01,
-        "p_0R"  : 0.01,
+        "p_0I"  : False,
+        "p_0R"  : False,
         "q_S"   : 0.0,
         "q_I"   : False,
         "q_R"   : 0.0,
@@ -249,7 +249,7 @@ if __name__ == "__main__":
                                             N =100000, 
                         		    Model = SIR, 
                         		    parameter_guidance = parameters_guidance, 
-                        		    thres = 50, likelihood = lambda: PAL(n_grad_steps = 1000), verbose=True)
+                        		    thres = 20, likelihood = lambda: PAL(n_grad_steps = 2000), verbose=True)
     
     change
 #     change, model, stopping_t = epic(Y_change, 
