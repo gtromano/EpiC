@@ -276,7 +276,7 @@ class SIR(CompartmentalModel):
     
     def make_q_incidence(self):        
         
-        zero = tf.zeros((1,1,1))
+        zero = tf.zeros((tf.shape(tf.math.sigmoid(self.params["q_SI"]))[0],1,1))
         q_SI = tf.expand_dims(tf.math.sigmoid(self.params["q_SI"]), axis = -1)
         q_IR = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
     

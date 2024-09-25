@@ -72,7 +72,7 @@ class PAL(Likelihood):
         if model.is_prevalence:
             raise KeyError("The model is a prevalence model. Please call PAL with argument is_prevalence=True.")
 
-        Lambda_0 = tf.linalg.diag(model.N * tf.math.sigmoid(model.params["p_0"]))
+        Lambda_0 = tf.linalg.diag(model.N * model.make_p_0())
         initial_likelihood = tf.zeros(tf.shape(Lambda_0)[:-2])
 
         def body(input, t):
