@@ -332,7 +332,7 @@ class SEIR(CompartmentalModel):
             elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
                   or key == "q_SE" or key == "q_EI" or key == "q_IR"):
                 self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
-            elif key == "p_0I" or key == "p_0R":
+            elif key == "p_0E" or key == "p_0I" or key == "p_0R":
                 # if np.sum(self.params_guidance[key]) != 1:
                 #     raise KeyError("'p' vector needs to sum to 1")
                 self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
@@ -351,7 +351,7 @@ class SEIR(CompartmentalModel):
     def __init_unknown_parameters(self):
         # sampling the changing parameters
         for key in self.change_par_keys:
-            if key == "beta" or key == "gamma":
+            if key == "beta" or key == "gamma" or key == "rho":
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
                 # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
@@ -366,9 +366,9 @@ class SEIR(CompartmentalModel):
                 
             elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
                   or key == "q_SE" or key == "q_EI" or key == "q_IR"):
-                self.params[key] = logit(tf.convert_to_tensor([[0.1]], dtype = tf.float32))
+                self.params[key] = logit(tf.convert_to_tensor([[0.5]], dtype = tf.float32))
 
-            elif key == "p_0I" or key == "p_0R":
+            elif key == "p_0E" or key == "p_0I" or key == "p_0R":
                 self.params[key] =  logit(tf.convert_to_tensor([[1/100]], dtype = tf.float32))
                 
             else:
@@ -385,8 +385,8 @@ class SEIR(CompartmentalModel):
 
     def make_p_0(self):
 
-        p_0S = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))
-        p_0E = tf.zeros(tf.shape(p_0S))
+        p_0S = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*(1 - tf.math.sigmoid(self.params["p_0E"]))
+        p_0E = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*tf.math.sigmoid(self.params["p_0E"])
         p_0I = (1 - tf.math.sigmoid(self.params["p_0R"]))*tf.math.sigmoid(self.params["p_0I"])
         p_0R = tf.math.sigmoid(self.params["p_0R"])
         

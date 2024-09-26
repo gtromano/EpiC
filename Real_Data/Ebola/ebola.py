@@ -121,11 +121,12 @@ Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 # }
 
 parameters_guidance = {
-        "p_0I"  : False,
-        "p_0R"  : False,
+        "p_0E"  : False,
+        "p_0I"  : 0.0,
+        "p_0R"  : 0.0,
         "q_SE"  : 0.0,
-        "q_EI"  : 291/316,
-        "q_IR"  : 236/316,
+        "q_EI"  : False,
+        "q_IR"  : False,
         "gamma" : False,  # both gamma and
         "rho"   : False, 
         "beta"  : True   # beta are changing, so both True
@@ -137,65 +138,106 @@ parameters_guidance = {
 #  'q_SE': array([0.00054976], dtype=float32), 'q_EI': array([0.01430308], dtype=float32), 'q_IR': array([0.01158308], dtype=float32), 
 #  'rho': 0.08395213}
 
-change, model, cus = epic_single_change(Y_change, 
-                                        N, 
-					Model = SEIR,
-					is_prevalence=False,
-                        		parameter_guidance = parameters_guidance, 
-                        		thres = 20, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 2000), verbose=True)
+change, model = epic(Y_change, 
+			N, 
+			Model = SEIR,
+			is_prevalence=False,
+			parameter_guidance = parameters_guidance, 
+			thres = 50, win_size=80, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 2000), verbose=True)
 
-my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
+parameters = model.export_final_parameters()
 
-{
-  p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
-    p.geom_line() + 
-    p.ylim(0, 50)
-}            
-
-print(change)
-out_params = model.export_final_parameters()
-print("beta est:", out_params['beta'])
-print("gamma est:", out_params['gamma'])
-print("rho est:", out_params['rho'])
-plot_epidemic(Y_change[:, 0, 1, 2], change).show()
-
-
-
-parameters_guidance = {
-  "p_0"    : False,
-  "q"     : 
-      [[0.0, 0.0,     0.0,     0.0],
-  	   [0.0, 0.0, 291/316,     0.0],
-  	   [0.0, 0.0,     0.0, 236/316],
-  	   [0.0, 0.0,     0.0,     0.0]],
-  "rho"    : False,
-  "gamma"  : False,  # both gamma and
-  "beta"   : True   # beta are changing, so both True
+parameters_sim = {
+        "p_0E"  : parameters["p_0E"][0],
+        "p_0I"  : 0.0,
+        "p_0R"  : 0.0,
+        "q_SE"  : 0.0,
+        "q_EI"  : parameters["q_EI"][0],
+        "q_IR"  : parameters["q_IR"][0],
+        "gamma" : parameters["gamma"],  # both gamma and
+        "rho"   : parameters["rho"], 
+        "beta"  : True   # beta are changing, so both True
 }
 
-change, model, cusum = epic_single_change(
-                     Y_change, 
-                     N,
-                     Model = SEIR,
-                     is_prevalence=False, 
-                     parameter_guidance = parameters_guidance,
-                     thres = np.Inf,
-                     likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
-                     verbose=True)
+changing_params_sim = {
+	"beta"  : parameters["beta"]
+}
+
+model = SEIR(parameters_guidance = parameters_sim, N = N, change_param_values = changing_params_sim, is_prevalence=False)
+    
+# initializing the simulation changepoint tensor
+cpts = tf.expand_dims(change, axis = 0)
+
+my_likelihood = PAL(is_prevalence=False)
+
+print(my_likelihood.evaluate(model, Y_change, cpts))
+
+plt.plot(Y_change[:,0,1,2], color = "red")
+
+for i in range(10):
+
+	X_change_incidence, Y_change_incidence = simulate(
+		Model = SEIR,
+		parameters_guidance = parameters_sim,
+		change_param_values=changing_params_sim,
+		is_prevalence= False,
+		cpts=cpts[0],
+		T = T,
+		N = N)    
+	
+	plt.plot(Y_change_incidence[:,0,1,2], color = "blue", alpha = 0.1)
+# my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
+
+# {
+#   p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
+#     p.geom_line() + 
+#     p.ylim(0, 50)
+# }            
+
+# print(change)
+# out_params = model.export_final_parameters()
+# print("beta est:", out_params['beta'])
+# print("gamma est:", out_params['gamma'])
+# print("rho est:", out_params['rho'])
+# plot_epidemic(Y_change[:, 0, 1, 2], change).show()
 
 
-my_cusum_df = pd.DataFrame({"t" : range(139), "y": y, "z": y, "cusum" : cusum.numpy()})
-my_cusum_df.head(30)
 
-{
-  p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
-    p.geom_line()
-}            
+# parameters_guidance = {
+#   "p_0"    : False,
+#   "q"     : 
+#       [[0.0, 0.0,     0.0,     0.0],
+#   	   [0.0, 0.0, 291/316,     0.0],
+#   	   [0.0, 0.0,     0.0, 236/316],
+#   	   [0.0, 0.0,     0.0,     0.0]],
+#   "rho"    : False,
+#   "gamma"  : False,  # both gamma and
+#   "beta"   : True   # beta are changing, so both True
+# }
+
+# change, model, cusum = epic_single_change(
+#                      Y_change, 
+#                      N,
+#                      Model = SEIR,
+#                      is_prevalence=False, 
+#                      parameter_guidance = parameters_guidance,
+#                      thres = np.Inf,
+#                      likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 800),
+#                      verbose=True)
 
 
-print(change)
-out_params = model.export_final_parameters()
-print("beta est:", out_params['beta'])
-print("gamma est:", out_params['gamma'])
-print("rho est:", out_params['rho'])
-plot_epidemic(Y_change[:, 0, 1, 2], change).show()
+# my_cusum_df = pd.DataFrame({"t" : range(139), "y": y, "z": y, "cusum" : cusum.numpy()})
+# my_cusum_df.head(30)
+
+# {
+#   p.ggplot(my_cusum_df, p.aes(x = "t", y = "cusum")) +
+#     p.geom_line()
+# }            
+
+
+# print(change)
+# out_params = model.export_final_parameters()
+# print("beta est:", out_params['beta'])
+# print("gamma est:", out_params['gamma'])
+# print("rho est:", out_params['rho'])
+# plot_epidemic(Y_change[:, 0, 1, 2], change).show()
