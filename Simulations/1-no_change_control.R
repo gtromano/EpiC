@@ -1,9 +1,9 @@
 ## future settings ##
 library(future)
-CORES <- 30
+CORES <- 32
 
 #plan(sequential) # multicore on local machine
-plan(multisession, workers = CORES) # multicore on local machine
+plan(multicore, workers = CORES) # multicore on local machine
 #plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
 options(future.globals.maxSize = 8000 * 1024^2)
 
@@ -44,7 +44,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   }
   # safely to prevent bugs
   run_single_change <- safely(run_single_change)
-
+  
   # here we run the lambda function over a variety of model configurations
 
   bT <- run_single_change(
@@ -134,107 +134,107 @@ load(file)
 
 
 ### analysis of the results ###
-library(tidyverse)
-
-
-edited <- tot_res |> mutate(
-  max_cusum = map_dbl(cusum, max),
-  beta_est = map_dbl(est_model_p, \(p) p$beta),
-  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
-  epsilon_beta = (beta - beta_est)^2,
-  epsilon_gamma = (gamma - gamma_est)^2, 
-  q = map_chr(q, paste, collapse = ", "),
-  p_0 = map_chr(p_0, paste, collapse = ", "),
-  N = as.factor(N)
-)
-
-
-edited |>
-  group_by(beta, gamma, p_0, q, N, configuration) |>
-  summarise(
-    beta_mean_error = mean(epsilon_beta, na.rm = T),
-    gamma_mean_error = mean(epsilon_gamma, na.rm = T),
-    gamma_mean = mean(gamma_est, na.rm = T),
-    gamma_sd = sd(gamma_est, na.rm = T),
-    cs = mean(max_cusum),
-    n = n()
-  ) |> View()
-
-
-# beta error
-ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
-  geom_boxplot() + 
-  facet_wrap(p_0~q) + 
-  scale_y_log10()
-
-# beta error
-ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
-  geom_boxplot() + 
-  facet_wrap(p_0~q) + 
-  scale_y_log10()
-
-
-# gamma error
-ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
-  geom_boxplot() + 
-  facet_wrap(p_0~q) + 
-  scale_y_log10()
-
-# gamma error
-ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma), col = N)) +
-  geom_boxplot() + 
-  facet_wrap(p_0~q) + 
-  scale_y_log10()
-
-
-# cusum stat
-ggplot(edited, aes(y = max_cusum,x = configuration, lty = as.factor(beta), col = N)) +
-  geom_violin() + 
-  facet_wrap(p_0~q) +
-  ylim(-1, 10)
-
-# mean of the cusum stats across replicates
-
-
-## looking into individual cases ##
-
-zoom <- edited |> filter(
-  p_0 == "0.99, 0.01, 0",
-  q == "0, 0.2, 0",
-  configuration == "pK_qK_gK_bT",
-  beta == 0.2)
-
-for (i in 1:nrow(zoom)) {
-  par(mfrow=c(2, 1))
-  zoom[i, ]$cusum[[1]] |> plot(main = i, xlim=c(150, 200))
-  zoom[i, ]$y_m[[1]] |> plot(xlim=c(150, 200), ylim=c(0, 100))
-}
-
-z <- zoom[4, ]$y_m[[1]]
-
-## a special case
-plot(z)
-
-
-
-## looking into individual cases ##
-
-zoom <- edited |> filter(
-  p_0 == "0.95, 0.05, 0",
-  q == "0, 0.1, 0",
-  configuration == "pK_qK_gF_bT",
-  beta == 0.2,
-  abs(gamma - 0.13333333) < 0.0001
-)
-
-for (i in 1:nrow(zoom)) {
-  par(mfrow=c(2, 1))
-  zoom[i, ]$cusum[[1]] |> plot(main = i)
-  zoom[i, ]$y_m[[1]] |> plot()
-}
-
-z <- zoom[9, ]$y_m[[1]]
-
-## a special case
-plot(z)
-write.csv(z, file = "broken_1.csv")
+# library(tidyverse)
+# 
+# 
+# edited <- tot_res |> mutate(
+#   max_cusum = map_dbl(cusum, max),
+#   beta_est = map_dbl(est_model_p, \(p) p$beta),
+#   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+#   epsilon_beta = (beta - beta_est)^2,
+#   epsilon_gamma = (gamma - gamma_est)^2, 
+#   q = map_chr(q, paste, collapse = ", "),
+#   p_0 = map_chr(p_0, paste, collapse = ", "),
+#   N = as.factor(N)
+# )
+# 
+# 
+# edited |>
+#   group_by(beta, gamma, p_0, q, N, configuration) |>
+#   summarise(
+#     beta_mean_error = mean(epsilon_beta, na.rm = T),
+#     gamma_mean_error = mean(epsilon_gamma, na.rm = T),
+#     gamma_mean = mean(gamma_est, na.rm = T),
+#     gamma_sd = sd(gamma_est, na.rm = T),
+#     cs = mean(max_cusum),
+#     n = n()
+#   ) |> View()
+# 
+# 
+# # beta error
+# ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
+#   geom_boxplot() + 
+#   facet_wrap(p_0~q) + 
+#   scale_y_log10()
+# 
+# # beta error
+# ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
+#   geom_boxplot() + 
+#   facet_wrap(p_0~q) + 
+#   scale_y_log10()
+# 
+# 
+# # gamma error
+# ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
+#   geom_boxplot() + 
+#   facet_wrap(p_0~q) + 
+#   scale_y_log10()
+# 
+# # gamma error
+# ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma), col = N)) +
+#   geom_boxplot() + 
+#   facet_wrap(p_0~q) + 
+#   scale_y_log10()
+# 
+# 
+# # cusum stat
+# ggplot(edited, aes(y = max_cusum,x = configuration, lty = as.factor(beta), col = N)) +
+#   geom_violin() + 
+#   facet_wrap(p_0~q) +
+#   ylim(-1, 10)
+# 
+# # mean of the cusum stats across replicates
+# 
+# 
+# ## looking into individual cases ##
+# 
+# zoom <- edited |> filter(
+#   p_0 == "0.99, 0.01, 0",
+#   q == "0, 0.2, 0",
+#   configuration == "pK_qK_gK_bT",
+#   beta == 0.2)
+# 
+# for (i in 1:nrow(zoom)) {
+#   par(mfrow=c(2, 1))
+#   zoom[i, ]$cusum[[1]] |> plot(main = i, xlim=c(150, 200))
+#   zoom[i, ]$y_m[[1]] |> plot(xlim=c(150, 200), ylim=c(0, 100))
+# }
+# 
+# z <- zoom[4, ]$y_m[[1]]
+# 
+# ## a special case
+# plot(z)
+# 
+# 
+# 
+# ## looking into individual cases ##
+# 
+# zoom <- edited |> filter(
+#   p_0 == "0.95, 0.05, 0",
+#   q == "0, 0.1, 0",
+#   configuration == "pK_qK_gF_bT",
+#   beta == 0.2,
+#   abs(gamma - 0.13333333) < 0.0001
+# )
+# 
+# for (i in 1:nrow(zoom)) {
+#   par(mfrow=c(2, 1))
+#   zoom[i, ]$cusum[[1]] |> plot(main = i)
+#   zoom[i, ]$y_m[[1]] |> plot()
+# }
+# 
+# z <- zoom[9, ]$y_m[[1]]
+# 
+# ## a special case
+# plot(z)
+# write.csv(z, file = "broken_1.csv")
