@@ -5,6 +5,7 @@
 .Ruserdata
 .venv
 ChangePoint/Scripts/__pycache__/
+package/EpiC/__pycache__
 Simulations/*.RData
 EpiC.Rproj
 .venv.tar.xz
