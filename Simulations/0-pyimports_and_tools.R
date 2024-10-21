@@ -12,11 +12,17 @@ convert_data_to_R <- function(data) {
 
 # Function to generate SIR data
 generate_SIR_data <- function(beta, gamma,
-                              p_0 = c(0.99, 0.01, 0.0), q = c(0.0, 0.1, 0.0), 
+                              p_0I = 0.01,
+                              p_0R = 0.0,
+                              q_S = 0.0,
+                              q_I = 0.1,
+                              q_R = 0.0,
                               N = 100000, T = 200, cpts = T) {
   
   # Combine fixed and changing parameters
-  parameters_sim <- list(p_0 = p_0, q = q, gamma = TRUE, beta = TRUE)
+  parameters_sim <- list(p_0I = p_0I, p_0R = p_0R,
+                         q_S = q_S, q_I = q_I, q_R = q_R, 
+                         gamma = TRUE, beta = TRUE)
   
   # Call the simulate function with the combined parameters
   data <- simulate(Model = SIR, parameters_guidance = parameters_sim, 
