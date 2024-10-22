@@ -1,9 +1,9 @@
 ## future settings ##
 library(future)
-CORES <- 32
+CORES <- 30
 
-#plan(sequential) # multicore on local machine
-plan(multicore, workers = CORES) # multicore on local machine
+plan(sequential) # multicore on local machine
+#plan(multicore, workers = CORES) # multicore on local machine
 #plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
 options(future.globals.maxSize = 8000 * 1024^2)
 
@@ -20,16 +20,16 @@ library(tidyr)
 # we can run this function using a future_map, for instance
 
 run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
-
-
+  
+  
   # importing the python modules and helper functions
   source("Simulations/0-pyimports_and_tools.R")
-
+  
   # generate data
   my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta =  c(beta, beta),
-                         p_0I = p_0I, p_0R = p_0R,
-                         q_S = q_S, q_I = q_I, q_R = q_R,
-                         N = N, T = 200)
+                               p_0I = p_0I, p_0R = p_0R,
+                               q_S = q_S, q_I = q_I, q_R = q_R,
+                               N = N, T = 200)
   
   # just a lambda running a single change scenario
   run_single_change <- function(parameter_guidance) {
@@ -46,50 +46,50 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   run_single_change <- safely(run_single_change)
   
   # here we run the lambda function over a variety of model configurations
-
+  
   bT <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = gamma, beta = TRUE)
-         ) |> list()
-
+  ) |> list()
+  
   bT_gF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = FALSE, beta = TRUE)
-         ) |> list()
+  ) |> list()
   
-  bT_gT <- run_single_change(
-  list(p_0I = p_0I, p_0R = p_0R,
-        q_S = q_S, q_I = q_I, q_R = q_R,
-        gamma = TRUE, beta = TRUE)
-        ) |> list()
-
+  # bT_gT <- run_single_change(
+  # list(p_0I = p_0I, p_0R = p_0R,
+  #       q_S = q_S, q_I = q_I, q_R = q_R,
+  #       gamma = TRUE, beta = TRUE)
+  #       ) |> list()
+  
   bT_gF_qIF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE)
-         ) |> list()
-
-  bT_gF_pIF <- run_single_change(
-  list(p_0I = FALSE, p_0R = p_0R,
-        q_S = q_S, q_I = q_I, q_R = q_R,
-        gamma = FALSE, beta = TRUE)
-        ) |> list()
-
+  ) |> list()
+  
+  # bT_gF_pIF <- run_single_change(
+  # list(p_0I = FALSE, p_0R = p_0R,
+  #       q_S = q_S, q_I = q_I, q_R = q_R,
+  #       gamma = FALSE, beta = TRUE)
+  #       ) |> list()
+  
   bT_gF_pIF_qIF <- run_single_change(
-  list(p_0I = FALSE, p_0R = p_0R,
-        q_S = q_S, q_I = FALSE, q_R = q_R,
-        gamma = FALSE, beta = TRUE)
-        ) |> list()
-
-  bT_allF <- run_single_change(
-  list(p_0I = FALSE, p_0R = FALSE,
-        q_S = FALSE, q_I = FALSE, q_R = FALSE,
-        gamma = FALSE, beta = TRUE)
-        ) |> list()
-
-
+    list(p_0I = FALSE, p_0R = p_0R,
+         q_S = q_S, q_I = FALSE, q_R = q_R,
+         gamma = FALSE, beta = TRUE)
+  ) |> list()
+  
+  # bT_allF <- run_single_change(
+  # list(p_0I = FALSE, p_0R = FALSE,
+  #       q_S = FALSE, q_I = FALSE, q_R = FALSE,
+  #       gamma = FALSE, beta = TRUE)
+  #       ) |> list()
+  
+  
   # we store the first outputs in a tibble, in preparation for conversion
   out <- tibble(
     reps = reps,
@@ -101,21 +101,21 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
     y = list(my_data),
     bT = bT,
     bT_gF = bT_gF,
-    bT_gT = bT_gT,
+    #bT_gT = bT_gT,
     bT_gF_qIF = bT_gF_qIF,
-    bT_gF_pIF = bT_gF_pIF,
-    bT_gF_pIF_qIF = bT_gF_pIF_qIF,
-    bT_allF = bT_allF
+    #bT_gF_pIF = bT_gF_pIF,
+    bT_gF_pIF_qIF = bT_gF_pIF_qIF
+    #bT_allF = bT_allF
   ) |> 
     pivot_longer(names_to = "configuration", values_to = "output", -c(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N, y))
-
+  
   # summarising and converting data to r before exporting
   out_formatted <- out %>% mutate(
     y_m = map(y, \(.x) convert_data_to_R(.x)),
     cusum = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[3]]$numpy()),
     est_model_p = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[2]]$export_final_parameters())
   ) |> select(-y, -output)
-
+  
   out_formatted
 }
 
@@ -124,9 +124,20 @@ REPS = 10
 source("Simulations/createSimTibble.R")
 
 
-tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
 
-tot_res <- tot_res |> list_rbind()
+# Make the function robust to errors using possibly()
+safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
+  reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
+))
+
+# Run the simulation on the subset of sims_table
+tot_res <- future_pmap(sims_subset, safe_run_one_scenario, .progress = TRUE)
+
+file <- "Simulations/run3_server_bkp.RData"
+save(tot_res, file = file)
+
+# Combine results and filter out any failed runs
+tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
 file <- "Simulations/run3_server.RData"
 save(tot_res, file = file)
