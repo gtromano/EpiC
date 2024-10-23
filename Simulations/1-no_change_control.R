@@ -1,6 +1,6 @@
 ## future settings ##
 library(future)
-CORES <- 30
+CORES <- 4
 
 #plan(sequential) # multicore on local machine
 plan(multisession, workers = CORES) # multicore on local machine
@@ -131,7 +131,7 @@ safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
 ))
 
 # Run the simulation on the subset of sims_table
-tot_res <- future_pmap(sims_table[1:300, ], safe_run_one_scenario, .progress = TRUE)
+tot_res <- future_pmap(sims_table, safe_run_one_scenario, .progress = TRUE)
 
 file <- "Simulations/run3_server_bkp.RData"
 save(tot_res, file = file)
