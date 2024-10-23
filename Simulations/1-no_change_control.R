@@ -2,10 +2,10 @@
 library(future)
 CORES <- 30
 
-plan(sequential) # multicore on local machine
-#plan(multicore, workers = CORES) # multicore on local machine
+#plan(sequential) # multicore on local machine
+plan(multisession, workers = CORES) # multicore on local machine
 #plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
-options(future.globals.maxSize = 8000 * 1024^2)
+options(future.globals.maxSize = 16000 * 1024^2)  # 16GB
 
 ## r libraries ##
 library(purrr)
@@ -16,7 +16,7 @@ library(tidyr)
 
 ### run one scenario ###
 # run one scenario creates a self-contained python enviroment that could be run 
-# in parallel using futures. 
+# in parallel using futures.
 # we can run this function using a future_map, for instance
 
 run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
@@ -131,7 +131,7 @@ safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
 ))
 
 # Run the simulation on the subset of sims_table
-tot_res <- future_pmap(sims_subset, safe_run_one_scenario, .progress = TRUE)
+tot_res <- future_pmap(sims_table[1:300, ], safe_run_one_scenario, .progress = TRUE)
 
 file <- "Simulations/run3_server_bkp.RData"
 save(tot_res, file = file)
