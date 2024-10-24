@@ -244,6 +244,11 @@ zoom <- edited |> filter(
   arrange(max_cusum)
 View(zoom)
 
+weird_case <- sims_table |> filter(reps == 1, beta == 0.3, q_I == 0.05)
+
+weird_res <- future_pmap(weird_case, safe_run_one_scenario, .progress = TRUE)
+
+
 z <- zoom[1, ]$y_m[[1]]
 write.csv(z, file = "Workbench/broken_good_est_bad_cusum.csv")
 
