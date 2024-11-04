@@ -6,6 +6,7 @@ from simulate import *
 from utils import *
 from likelihoods import PAL
 
+@tf.function(jit_compile=True, reduce_retracing=True)
 def likelihood_fixed_param(y, N, Model, parameter_guidance, change_param_values, cpts, likelihood, verbose=False):
 
     for key, value in parameter_guidance.items():
