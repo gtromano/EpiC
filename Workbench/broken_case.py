@@ -5,13 +5,13 @@ import numpy as np
 # Quick note: the broken case seems largely fixed, however there are some numerical instability issues 
 # for the split at time 27, for which the Cusum goes below zero. 
 
-y = pd.read_csv("./broken_good_est_bad_cusum.csv").x
-#y = pd.read_csv("Workbench/broken_good_est_bad_cusum.csv").x
+#y = pd.read_csv("./broken_good_est_bad_cusum.csv").x
+y = pd.read_csv("Workbench/broken_good_est_bad_cusum.csv").x
 
 
 import sys
-sys.path.append('../package/EpiC/')
-#sys.path.append('package/EpiC/')
+#sys.path.append('../package/EpiC/')
+sys.path.append('package/EpiC/')
 
 from model import SIR
 from likelihoods import PAL
@@ -50,7 +50,7 @@ change, model, cusum = epic_single_change(y_matrix,
                                         Model = SIR, 
                                         parameter_guidance = parameters_guidance, 
                                         thres = np.Inf, 
-                                        likelihood = lambda: PAL(n_grad_steps = 1000))
+                                        likelihood = lambda: PAL(n_grad_steps = 3000))
 
 print(cusum)
 print(model.export_final_parameters())

@@ -133,13 +133,13 @@ safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
 # Run the simulation on the subset of sims_table
 tot_res <- future_pmap(sims_table, safe_run_one_scenario, .progress = TRUE)
 
-file <- "Simulations/run3_server_bkp.RData"
+file <- "Simulations/run4_server_bkp.RData"
 save(tot_res, file = file)
 
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run3_server.RData"
+file <- "Simulations/run4_server.RData"
 save(tot_res, file = file)
 
 
@@ -159,10 +159,10 @@ edited <- tot_res |> mutate(
   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
   pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
   qI_est = map_dbl(est_model_p, \(p) p$q_I), 
-  epsilon_beta = (beta - beta_est)^2,
-  epsilon_gamma = (gamma - gamma_est)^2,
-  epsilon_qI = (q_I - qI_est)^2,
-  epsilon_p_0I = (p_0I - pI_est)^2,
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
   q_vec = paste(q_S, q_I, q_R), 
   p_0vec = paste(p_0I, p_0R), 
   N = as.factor(N)
