@@ -1,0 +1,116 @@
+---
+title: "Comparisons of iterations"
+format:
+  html:
+    embed-resources: true
+---
+
+
+Fucked up cases (e.g. where the cusum goes over 50) with 2000 Adam iterations, learning rate 0.1:
+
+```{r echo=FALSE}
+#| column: page
+
+file <- "run3_server.RData"
+
+load(file)
+### analysis of the results ###
+library(tidyverse)
+
+
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I), 
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
+  q_vec = paste(q_S, q_I, q_R), 
+  p_0vec = paste(p_0I, p_0R), 
+  N = as.factor(N)
+)
+
+zoom <- edited |> filter(
+  max_cusum > 20) |> 
+  arrange(max_cusum)
+
+nrow(zoom)
+
+zoom |> 
+    group_by(q_vec, p_0vec, beta, gamma, N, configuration) |>
+    summarise(
+        beta_mean_error = mean(epsilon_beta, na.rm = T),
+        gamma_mean_error = mean(epsilon_gamma, na.rm = T),
+        q_I_mean_error = mean(epsilon_qI, na.rm = T),
+        p0_I_mean_error = mean(epsilon_p_0I, na.rm = T),
+        cs = mean(max_cusum),
+        n = n()
+    ) |> kableExtra::kable()
+```
+```{r}
+nrow(zoom) / nrow(edited)
+
+zoom_2 <- zoom |> filter(configuration == "bT_gF_pIF_qIF")
+edited_2 <- edited |> filter(configuration == "bT_gF_pIF_qIF")
+nrow(zoom_2) / nrow(edited_2)
+```
+
+The same, but with 2000 Adam iterations, learning rate 0.01:
+
+```{r echo=FALSE}
+#| column: page
+
+file <- "run5_server.RData"
+
+load(file)
+### analysis of the results ###
+library(tidyverse)
+
+
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I), 
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
+  q_vec = paste(q_S, q_I, q_R), 
+  p_0vec = paste(p_0I, p_0R), 
+  N = as.factor(N)
+)
+
+zoom <- edited |> filter(
+  max_cusum > 20) |> 
+  arrange(max_cusum)
+
+nrow(zoom)
+
+zoom |> 
+    group_by(q_vec, p_0vec, beta, gamma, N, configuration) |>
+    summarise(
+        beta_mean_error = mean(epsilon_beta, na.rm = T),
+        gamma_mean_error = mean(epsilon_gamma, na.rm = T),
+        q_I_mean_error = mean(epsilon_qI, na.rm = T),
+        p0_I_mean_error = mean(epsilon_p_0I, na.rm = T),
+        cs = mean(max_cusum),
+        n = n()
+    ) |> kableExtra::kable()
+
+```
+
+```{r}
+nrow(zoom) / nrow(edited)
+
+zoom_2 <- zoom |> filter(configuration == "bT_gF_pIF_qIF")
+edited_2 <- edited |> filter(configuration == "bT_gF_pIF_qIF")
+nrow(zoom_2) / nrow(edited_2)
+```
+

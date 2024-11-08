@@ -215,7 +215,6 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
   ylim(-10, 10)
 # mean of the cusum stats across replicates
 
-
 ## looking into individual cases ##
 
 zoom <- edited |> filter(
