@@ -133,19 +133,19 @@ safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
 # Run the simulation on the subset of sims_table
 tot_res <- future_pmap(sims_table, safe_run_one_scenario, .progress = TRUE)
 
-file <- "Simulations/run5_server_bkp.RData"
+file <- "Simulations/run_server_bkp.RData"
 save(tot_res, file = file)
 
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run5_server.RData"
+file <- "Simulations/run_01_95_server.RData"
 save(tot_res, file = file)
 
 
 
 
-file <- "Simulations/run5_server.RData"
+file <- "Simulations/run_01_95_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
