@@ -57,6 +57,7 @@ def grad_optimisation(y, N, Model, parameter_guidance, change_param_values, cpts
 
 	loss_history = []
 	param_history = []
+	gradients_history = []
 
 	for iteration in range(my_likelihood.n_grad_steps):
 		
@@ -69,11 +70,13 @@ def grad_optimisation(y, N, Model, parameter_guidance, change_param_values, cpts
 				param_list[i] = np.expand_dims(param_list[i], axis = -1)
 
 		param_history.append(np.concatenate(param_list, axis = -1))
-					
+		
+		gradients_history.append(gradients)
+	
 		optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
 
 
-	return loss_history, param_history
+	return loss_history, param_history, gradients_history
 
 
 

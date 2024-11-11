@@ -21,6 +21,7 @@ from utils import plot_epidemic
 from epic import epic, epic_single_change
 from imports_for_r import convert_infected_to_matrix
 from likelihood_computation import grad_optimisation, likelihood_fixed_param
+import tensorflow as tf
 import matplotlib.pyplot as plt
 
 y_matrix = convert_infected_to_matrix(y)
@@ -61,31 +62,38 @@ N = 1e6
 # plt.show()
 
 
-# starting_values = {
-# "beta"  : [1/np.e, 1/np.e],
-# "gamma" : 1/np.e
-# }
+starting_values = { 
+	"beta"  : [1/np.e, 1/np.e],
+	"gamma" : 1/np.e
+}
 
 
-# loss_history, param_history = grad_optimisation(y_matrix,
-#                                                 N,
-#                                                 SIR,
-#                                                 parameters_guidance,
-#                                                 starting_values,
-#                                                 [199],
-#                                                 likelihood = lambda: PAL(n_grad_steps = 3000),
-#                                                 verbose=False)
+loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
+																	N,
+																	SIR,
+																	parameters_guidance,
+																	starting_values,
+																	[199],
+																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1,
+                                                                                       														beta_1 = 0.95,
+                                                                                                                                            beta_2 = 0.999),
+                                          														n_grad_steps = 3000),
+																	verbose=False)
 
 
-# plt.plot(np.stack(loss_history))
+plt.plot(np.stack(loss_history))
 
-# plt.plot(np.exp(np.stack(param_history)[0:,0,0]), color = "red")
-# plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
+plt.plot(np.exp(np.stack(param_history)[0:,0,0]), color = "red")
+plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
 
-# plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "blue")
+plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "blue")
 
+plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
+plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")
 
-grid_size = 20
+plt.show()
+
+""" grid_size = 20
 beta_array  = np.linspace(0.295, 0.305, grid_size)
 gamma_array = np.linspace(0.195, 0.205, grid_size)
 
@@ -122,4 +130,4 @@ ax.contourf(beta_grid, gamma_grid, log_likelihood_nochange, levels=100)
 
 print(j)
 print(j)
-print(j)
+print(j) """
