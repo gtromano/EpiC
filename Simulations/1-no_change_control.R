@@ -145,7 +145,7 @@ save(tot_res, file = file)
 
 
 
-file <- "Simulations/run_01_95_server.RData"
+file <- "Simulations/run_01_90_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
@@ -195,6 +195,12 @@ ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), c
   scale_y_log10()
 
 
+# qI error
+ggplot(edited, aes(y = epsilon_qI, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
 # gamma error
 ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
   geom_boxplot() +
@@ -210,7 +216,7 @@ ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma)
 
 # cusum stat
 ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col = N)) +
-  geom_violin() +
+  geom_boxplot() +
   facet_wrap(q_vec~p_0vec) + 
   ylim(-10, 10)
 # mean of the cusum stats across replicates
@@ -218,7 +224,7 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
 ## looking into individual cases ##
 
 zoom <- edited |> filter(
-  max_cusum >100) |> 
+  max_cusum >30) |> 
   arrange(max_cusum)
 View(zoom)
 
@@ -228,25 +234,10 @@ for (i in 1:nrow(zoom)) {
   zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
 }
 
-z <- zoom[4, ]$y_m[[1]]
-
-## a special case
-plot(z)
 
 
 
 
-
-zoom <- edited |> filter(
-  max_cusum >100, q_vec == "0 0.05 0") |> 
-  arrange(max_cusum)
-View(zoom)
-
-weird_case <- sims_table |> filter(reps == 1, beta == 0.3, q_I == 0.05)
-
-weird_res <- future_pmap(weird_case, safe_run_one_scenario, .progress = TRUE)
-
-
-z <- zoom[1, ]$y_m[[1]]
-write.csv(z, file = "Workbench/broken_good_est_bad_cusum.csv")
+z <- zoom[35, ]
+write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.1_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
 
