@@ -4,7 +4,7 @@ import re
 
 #filename = "./adam0.1_0.9/adam0.1_0.9__10_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_conf_bT_gF_.csv"
 
-filename = "Workbench/broken_cases/adam0.1_0.9/_4_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_gF_.csv"
+filename = "Workbench/broken_cases/adam0.1_0.9/_3_beta_0.2_gamma_0.1_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
 
 
 #### TUNING #####
@@ -86,16 +86,19 @@ import tensorflow as tf
 import matplotlib.pyplot as plt
 
 y_matrix = convert_infected_to_matrix(y)
-
+plt.plot(y_matrix[:,0,1])
 
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-# change, model, cusum = epic_single_change(y_matrix,
-#                                         N =N,
-#                                         Model = SIR, 
-#                                         parameter_guidance = parameters_guidance, 
-#                                         thres = np.Inf, 
-#                                         likelihood = lambda: PAL(n_grad_steps = 3000))
+change, model, cusum = epic_single_change(y_matrix,
+                                        N =N,
+                                        Model = SIR, 
+                                        parameter_guidance = parameters_guidance, 
+                                        thres = np.Inf, 
+                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate, 
+                                                                      beta_1 = beta_1, 
+                                              			      beta_2 = beta_2)))
+
 
 # print(cusum)
 # print(model.export_final_parameters())
@@ -106,22 +109,24 @@ y_matrix = convert_infected_to_matrix(y)
 
 
 starting_values = { 
+	"p_0I" : 0.01,
+	"q_I" : 0.1,
 	"beta"  : [1/np.e, 1/np.e],
 	"gamma" : 1/np.e
 }
 
 
 loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
-																	N,
-																	SIR,
-																	parameters_guidance,
-																	starting_values,
-																	[199],
-																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate,
-                                                                                       														beta_1 = beta_1,
-                                                                                                                  beta_2 = beta_2),
-                                          														n_grad_steps = 3000),
-																	verbose=False)
+									N,
+									SIR,
+									parameters_guidance,
+									starting_values,
+									[199],
+									likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate,
+													beta_1 = beta_1,
+									beta_2 = beta_2),
+									n_grad_steps = 3000),
+									verbose=False)
 
 
 plt.plot(np.stack(loss_history))
@@ -130,6 +135,8 @@ plt.plot(np.exp(np.stack(param_history)[0:,0,0]), color = "red")
 plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
 
 plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "blue")
+plt.plot(np.exp(np.stack(param_history)[0:,0,3]), color = "green")
+plt.plot(np.exp(np.stack(param_history)[0:,0,4]), color = "yellow")
 
 plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
 plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")

@@ -120,7 +120,7 @@ class PAL(Likelihood):
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
         with tf.GradientTape() as g:
-            loss = -self.evaluate(model, y, cpts)
+            loss = -self.evaluate(model, y, cpts)#/tf.cast(model.N, dtype = tf.float32)
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 

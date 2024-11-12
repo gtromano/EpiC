@@ -69,16 +69,14 @@ starting_values = {
 
 
 loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
-																	N,
-																	SIR,
-																	parameters_guidance,
-																	starting_values,
-																	[199],
-																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1,
-                                                                                       														beta_1 = 0.95,
-                                                                                                                                            beta_2 = 0.999),
-                                          														n_grad_steps = 3000),
-																	verbose=False)
+									N,
+									SIR,
+									parameters_guidance,
+									starting_values,
+									[199],
+									likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.SGD(learning_rate=0.1),
+											n_grad_steps = 3000),
+									verbose=False)
 
 
 plt.plot(np.stack(loss_history))
