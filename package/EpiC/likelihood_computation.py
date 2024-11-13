@@ -54,25 +54,46 @@ def grad_optimisation(y, N, Model, parameter_guidance, change_param_values, cpts
 		model.params[key] = tf.Variable(model.params[key])
 
 	loss_history = []
-	param_history = []
-	gradients_history = []
+	param_history = {}
+	for key in keys_for_gradient:
+		param_history[key] = []
+		
+	gradients_history = {}
+	for key in keys_for_gradient:
+		gradients_history[key] = []
 
-	for iteration in range(my_likelihood.n_grad_steps):
+	# for iteration in range(my_likelihood.n_grad_steps):
+	early_stop = False
+	iteration  = 0
+	while ((iteration<my_likelihood.n_grad_steps) and (early_stop==False)):
 		
 		loss, gradients = my_likelihood.compute_gradient(model, y, cpts)
 		loss_history.append(loss.numpy())
 
-		param_list = [model.params[key].numpy() for key in keys_for_gradient]
-		for i in range(len(param_list)):
-			if len(np.shape(param_list[i]))==1:
-				param_list[i] = np.expand_dims(param_list[i], axis = -1)
+		# param_list = [model.params[key].numpy() for key in keys_for_gradient]
+		# for i in range(len(param_list)):
+		# 	if len(np.shape(param_list[i]))==1:
+		# 		param_list[i] = np.expand_dims(param_list[i], axis = -1)
 
-		param_history.append(np.concatenate(param_list, axis = -1))
+		# param_history.append(np.concatenate(param_list, axis = -1))
+
+		for i in range(len(keys_for_gradient)):
+			param_history[keys_for_gradient[i]].append(model.params[keys_for_gradient[i]].numpy())
+			gradients_history[keys_for_gradient[i]].append(gradients[i])
 		
-		gradients_history.append(gradients)
+		# gradients_history.append(gradients)
 	
 		optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
 
+		gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
+		gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
+
+		if iteration>10:
+			is_gradient_low = tf.reduce_all(gradients_L2_norm<my_likelihood.grad_threshold)
+			is_loss_stable = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<my_likelihood.loss_threshold)
+			early_stop = (is_gradient_low and is_loss_stable)
+                
+		iteration = iteration + 1
 
 	return loss_history, param_history, gradients_history
 
@@ -101,24 +122,26 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1, 0.3]
+	"beta"  : [0.2, 0.2]
 	}
 
-	pop_size = 1e6
+	pop_size = 1e7
 
 	X_change, Y_change = simulate(
 	Model = SIR,
 	parameters_guidance = parameters_sim,
 	change_param_values=changing_params_sim,
-	cpts=[30, 100],
+	cpts=[199],
 	T = 200,
 	N = pop_size)
+
+	print(likelihood_fixed_param(Y_change, pop_size, SIR, parameters_sim, changing_params_sim, [199], PAL, verbose=False))
     
 	parameters_guidance = {
 	"p_0I"  : 0.01,
 	"p_0R"  : 0.0,
 	"q_S"   : 0.0,
-	"q_I"   : False,
+	"q_I"   : 0.1,
 	"q_R"   : 0.0,
 	"gamma" : False, 
 	"beta"  : True 
@@ -126,7 +149,7 @@ if __name__ == "__main__":
 
 	starting_values = { 
 		"q_I"   : 0.05,
-		"beta"  : [1/np.e, 1/np.e, 1/np.e],
+		"beta"  : [1/np.e, 1/np.e],
 		"gamma" : 1/np.e
 	}
 
@@ -136,25 +159,59 @@ if __name__ == "__main__":
 										SIR,
 										parameters_guidance,
 										starting_values,
-										[30, 100],
+										[199],
 										likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.5), 
 				   						n_grad_steps = 3000),
 										verbose=False)
 
+	parameters_optim = {}
+	for key in param_history.keys():
+		parameters_optim[key] = param_history[key][-1]
+
+	model = SIR(parameters_guidance, pop_size, None, is_prevalence=True)
+	model.params = parameters_optim
+
+	parameters_optim_export = model.export_final_parameters()
+
+	parameters_optim = {
+	"p_0I"  : 0.01,
+	"p_0R"  : 0.0,
+	"q_S"   : 0.0,
+	"q_I"   : parameters_optim_export["q_I"][0,0],
+	"q_R"   : 0.0,
+	"gamma" : parameters_optim_export["gamma"][0], 
+	"beta"  : True 
+	}
+
+	changing_params_optim = {
+	"beta"  : parameters_optim_export["beta"][0]
+	}
+
+	print(likelihood_fixed_param(Y_change, pop_size, SIR, parameters_optim, changing_params_optim, [199], PAL, verbose=False))
 
 	plt.plot(np.stack(loss_history))
 
-	plt.plot(np.exp(np.stack(param_history)[0:,0,0]), color = "red")
-	plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
-	plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "purple")
+	for key in starting_values.keys():
 
-	plt.plot(np.exp(np.stack(param_history)[0:,0,3]), color = "blue")
-	plt.plot(np.exp(np.stack(param_history)[0:,0,4]), color = "black")
+		if key == "q_I":
+			scale_func = tf.math.sigmoid
+		else:
+			scale_func = tf.exp
 
-	plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
-	plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")
+		if len(tf.shape(param_history[key][0]))>1:
 
-	plt.show()    
+			for i in range(len(param_history[key][0][0])):
+				plt.plot(scale_func(np.stack(param_history[key])[0:,0,i]), label = key)
+		
+		else:
+			plt.plot(scale_func(np.stack(param_history[key])[0:,0]), label = key)
+
+	plt.legend()
+
+	# plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
+	# plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")
+
+	# plt.show()    
 
 #     plt.plot(Y_change[:,0,1], color = "red")
 #     plt.show()

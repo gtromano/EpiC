@@ -9,7 +9,8 @@ class Likelihood():
         pass
 
 class PAL(Likelihood):
-    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01, beta_1 = 0.95), n_grad_steps = 2000) -> None:
+    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01, beta_1 = 0.95), n_grad_steps = 2000, 
+                 grad_threshold = 0.001, loss_threshold = 0.001) -> None:
         super().__init__()
         self.optimizer = optimizer
         self.n_grad_steps = n_grad_steps
@@ -17,6 +18,9 @@ class PAL(Likelihood):
             self.evaluate = self.evaluate_prevalence
         else:
             self.evaluate = self.evaluate_incidence
+            
+        self.grad_threshold = grad_threshold
+        self.loss_threshold = loss_threshold
     
     # TODO: enforce that model is typed as Model
     def evaluate_prevalence(self, model, y, cpts):
@@ -120,7 +124,7 @@ class PAL(Likelihood):
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
         with tf.GradientTape() as g:
-            loss = -self.evaluate(model, y, cpts)#/tf.cast(model.N, dtype = tf.float32)
+            loss = -self.evaluate(model, y, cpts)/tf.cast(model.N, dtype = tf.float32)
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 
@@ -136,10 +140,24 @@ class PAL(Likelihood):
         
         loss_history = []
 
-        for iteration in range(self.n_grad_steps):
+        early_stop = False
+        iteration  = 0
+        while ((iteration<self.n_grad_steps) and (early_stop==False)):
+            
             loss, gradients = self.compute_gradient(model, y, cpts)
             loss_history.append(loss)
             optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
+            
+            gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
+            gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
+            
+            if iteration>10:
+                is_gradient_low = tf.reduce_all(gradients_L2_norm<self.grad_threshold)
+                is_loss_stable = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<self.loss_threshold)
+                
+                early_stop = (is_gradient_low and is_loss_stable)
+                
+            iteration = iteration + 1
 
         return loss_history
     

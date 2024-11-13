@@ -86,8 +86,10 @@ import tensorflow as tf
 import matplotlib.pyplot as plt
 
 y_matrix = convert_infected_to_matrix(y)
-plt.plot(y_matrix[:,0,1])
-
+# plt.plot(y_matrix[:,0,1])
+# Comment the two lines below
+learning_rate = 0.1
+parameters_guidance["p_0I"] = 0.01
 
 #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
 change, model, cusum = epic_single_change(y_matrix,
@@ -109,8 +111,7 @@ change, model, cusum = epic_single_change(y_matrix,
 
 
 starting_values = { 
-	"p_0I" : 0.01,
-	"q_I" : 0.1,
+	"q_I" : 0.05,
 	"beta"  : [1/np.e, 1/np.e],
 	"gamma" : 1/np.e
 }
