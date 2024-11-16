@@ -175,7 +175,7 @@ if __name__ == "__main__":
 						Model = SIR, 
 						parameter_guidance = parameters_guidance, 
 						thres = 20, 
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.5)))
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
 
 
 	out_params = model.export_final_parameters()

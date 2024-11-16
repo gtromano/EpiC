@@ -86,31 +86,43 @@ import tensorflow as tf
 import matplotlib.pyplot as plt
 
 y_matrix = convert_infected_to_matrix(y)
-# plt.plot(y_matrix[:,0,1])
-# Comment the two lines below
-learning_rate = 0.1
-parameters_guidance["p_0I"] = 0.01
+plt.plot(y_matrix[:,0,1])
+plt.show()
 
-#  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model, cusum = epic_single_change(y_matrix,
-                                        N =N,
-                                        Model = SIR, 
-                                        parameter_guidance = parameters_guidance, 
-                                        thres = np.Inf, 
-                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate, 
-                                                                      beta_1 = beta_1, 
-                                              			      beta_2 = beta_2)))
+# # Define a custom learning rate schedule
+# initial_lr = 0.01
+# lr_schedule = tf.keras.optimizers.schedules.ExponentialDecay(
+# initial_learning_rate=initial_lr,
+# decay_steps=500,  # Number of steps after which decay occurs
+# decay_rate=0.8,   # Decay factor
+# staircase=True     # If True, decays in discrete intervals
+# )
+# # Generate data for plotting
+# steps = np.arange(0, 2000, 1)  # Training steps for learning rate
+
+# # Evaluate learning rate schedule
+# learning_rates = [lr_schedule(step).numpy() for step in steps]
+# plt.plot(steps, learning_rates)
+# plt.show()
+
+# #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+# change, model, cusum = epic_single_change(y_matrix,
+#                                         N =N,
+#                                         Model = SIR, 
+#                                         parameter_guidance = parameters_guidance, 
+#                                         thres = np.Inf, 
+#                                         likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = lr_schedule, momentum = 0.5), 
+# 				   									     n_grad_steps = 3000))
 
 
-# print(cusum)
-# print(model.export_final_parameters())
-
+# # print(cusum)
+# # print(model.export_final_parameters())
 
 # plt.plot(cusum)
 # plt.show()
 
-
 starting_values = { 
+	"p_0I" : 0.05,
 	"q_I" : 0.05,
 	"beta"  : [1/np.e, 1/np.e],
 	"gamma" : 1/np.e
@@ -123,11 +135,10 @@ loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
 									parameters_guidance,
 									starting_values,
 									[199],
-									likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate,
-													beta_1 = beta_1,
-									beta_2 = beta_2),
-									n_grad_steps = 3000),
-									verbose=False)
+									# likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.SGD(learning_rate = 0.1), 
+				   					# 				     n_grad_steps = 3000))
+					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = 0.05), 
+				   									     n_grad_steps = 3000))
 
 
 plt.plot(np.stack(loss_history))
@@ -135,11 +146,11 @@ plt.plot(np.stack(loss_history))
 plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,0]), color = "red")
 plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,1]), color = "red")
 
-plt.plot(np.exp(np.stack(param_history["gamma"])[0:,0]), color = "blue")
-plt.plot(np.exp(np.stack(param_history["q_I"])[0:,0]), color = "green")
+plt.plot(tf.exp(np.stack(param_history["gamma"])[0:,0]), color = "blue")
+plt.plot(tf.math.sigmoid(np.stack(param_history["q_I"])[0:,0]), color = "green")
+plt.plot(tf.math.sigmoid(np.stack(param_history["p_0I"])[0:,0]), color = "black")
 
-plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
-plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")
+plt.plot(tf.stack(gradients_history["q_I"])[:,0], color = "darkgreen")
 
 plt.show()
 
