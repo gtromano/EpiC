@@ -132,12 +132,11 @@ loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
 
 plt.plot(np.stack(loss_history))
 
-plt.plot(np.exp(np.stack(param_history)[0:,0,0]), color = "red")
-plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
+plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,0]), color = "red")
+plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,1]), color = "red")
 
-plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "blue")
-plt.plot(np.exp(np.stack(param_history)[0:,0,3]), color = "green")
-plt.plot(np.exp(np.stack(param_history)[0:,0,4]), color = "yellow")
+plt.plot(np.exp(np.stack(param_history["gamma"])[0:,0]), color = "blue")
+plt.plot(np.exp(np.stack(param_history["q_I"])[0:,0]), color = "green")
 
 plt.plot(np.stack([gradients_history[i][0][0, 0] for i in np.arange(0, 3000)]), color = "orange")
 plt.plot(np.stack([gradients_history[i][1][0] for i in np.arange(0, 3000)]), color = "darkgreen")

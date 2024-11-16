@@ -141,7 +141,7 @@ if __name__ == "__main__":
 	"p_0I"  : 0.01,
 	"p_0R"  : 0.0,
 	"q_S"   : 0.0,
-	"q_I"   : 0.1,
+	"q_I"   : False,
 	"q_R"   : 0.0,
 	"gamma" : False, 
 	"beta"  : True 
