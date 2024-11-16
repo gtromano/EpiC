@@ -335,11 +335,11 @@ class SEIR(CompartmentalModel):
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
             elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
                   or key == "q_SE" or key == "q_EI" or key == "q_IR"):
-                self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
             elif key == "p_0E" or key == "p_0I" or key == "p_0R":
                 # if np.sum(self.params_guidance[key]) != 1:
                 #     raise KeyError("'p' vector needs to sum to 1")
-                self.params[key] = logit(tf.convert_to_tensor([[self.params_guidance[key]]], dtype = tf.float32))
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
 
@@ -370,10 +370,10 @@ class SEIR(CompartmentalModel):
                 
             elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
                   or key == "q_SE" or key == "q_EI" or key == "q_IR"):
-                self.params[key] = logit(tf.convert_to_tensor([[0.5]], dtype = tf.float32))
+                self.params[key] = logit(tf.convert_to_tensor([0.1], dtype = tf.float32))
 
             elif key == "p_0E" or key == "p_0I" or key == "p_0R":
-                self.params[key] =  logit(tf.convert_to_tensor([[1/100]], dtype = tf.float32))
+                self.params[key] =  logit(tf.convert_to_tensor([1/100], dtype = tf.float32))
                 
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
@@ -389,10 +389,10 @@ class SEIR(CompartmentalModel):
 
     def make_p_0(self):
 
-        p_0S = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*(1 - tf.math.sigmoid(self.params["p_0E"]))
-        p_0E = (1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*tf.math.sigmoid(self.params["p_0E"])
-        p_0I = (1 - tf.math.sigmoid(self.params["p_0R"]))*tf.math.sigmoid(self.params["p_0I"])
-        p_0R = tf.math.sigmoid(self.params["p_0R"])
+        p_0S = tf.expand_dims((1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*(1 - tf.math.sigmoid(self.params["p_0E"])), axis = -1)
+        p_0E = tf.expand_dims((1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"]))*tf.math.sigmoid(self.params["p_0E"]), axis = -1)
+        p_0I = tf.expand_dims((1 - tf.math.sigmoid(self.params["p_0R"]))*tf.math.sigmoid(self.params["p_0I"]), axis = -1)
+        p_0R = tf.expand_dims(tf.math.sigmoid(self.params["p_0R"]), axis = -1)
         
         return tf.concat((p_0S, p_0E, p_0I, p_0R), axis = -1)
 
@@ -432,14 +432,19 @@ class SEIR(CompartmentalModel):
     
     def make_q_prevalence(self):
         
-        return tf.math.sigmoid(tf.concat((self.params["q_S"], self.params["q_E"], self.params["q_I"], self.params["q_R"]), axis = -1))
+        q_S = tf.expand_dims(tf.math.sigmoid(self.params["q_SE"]), axis = -1)
+        q_E = tf.expand_dims(tf.math.sigmoid(self.params["q_EI"]), axis = -1)
+        q_I = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
+        q_R = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
+        
+        return tf.concat((q_S, q_E, q_I, q_R), axis = -1)
     
     def make_q_incidence(self):        
         
         zero = tf.zeros((tf.shape(tf.math.sigmoid(self.params["q_SE"]))[0],1,1))
-        q_SE = tf.expand_dims(tf.math.sigmoid(self.params["q_SE"]), axis = -1)
-        q_EI = tf.expand_dims(tf.math.sigmoid(self.params["q_EI"]), axis = -1)
-        q_IR = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
+        q_SE = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_SE"]), axis = -1), axis = -1)
+        q_EI = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_EI"]), axis = -1), axis = -1)
+        q_IR = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1), axis = -1)
     
         Q_row_1 = tf.concat(( zero, q_SE, zero, zero), axis = -1)
         Q_row_2 = tf.concat(( zero, zero, q_EI, zero), axis = -1)
