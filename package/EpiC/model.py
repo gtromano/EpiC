@@ -228,6 +228,16 @@ class SIR(CompartmentalModel):
             else:
                 raise KeyError("Some parameters are not allowed in SIR.")
 
+    def import_parameters(self, parameters_initialization):
+
+        for key in parameters_initialization.keys():
+            if key == "beta" or key == "gamma":
+                self.params[key] = tf.math.log(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I" or key == "q_R":
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            
     def export_final_parameters(self):
         out_dict = {}
         for key, value in self.params.items():
@@ -377,7 +387,18 @@ class SEIR(CompartmentalModel):
                 
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
+            
+    def import_parameters(self, parameters_initialization):
 
+        for key in parameters_initialization.keys():
+            if key == "beta" or key == "gamma" or key == "rho":
+                self.params[key] = tf.math.log(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
+                  or key == "q_SE" or key == "q_EI" or key == "q_IR"):
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif key == "p_0E" or key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+                
     def export_final_parameters(self):
         out_dict = {}
         for key, value in self.params.items():

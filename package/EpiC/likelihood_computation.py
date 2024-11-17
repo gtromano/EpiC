@@ -46,9 +46,9 @@ def grad_optimisation(y, N, Model, parameter_guidance, change_param_values, cpts
 		if key == "beta" or key == "gamma":
 			model.params[key] = tf.math.log(tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32))
 		elif key == "q_S" or key == "q_I" or key == "q_R":
-			model.params[key] = logit(tf.convert_to_tensor([[change_param_values[key]]], dtype = tf.float32))
+			model.params[key] = logit(tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32))
 		elif key == "p_0I" or key == "p_0R":
-			model.params[key] = logit(tf.convert_to_tensor([[change_param_values[key]]], dtype = tf.float32))
+			model.params[key] = logit(tf.convert_to_tensor([change_param_values[key]], dtype = tf.float32))
 
 	for key in keys_for_gradient:
 		model.params[key] = tf.Variable(model.params[key])
@@ -70,29 +70,28 @@ def grad_optimisation(y, N, Model, parameter_guidance, change_param_values, cpts
 		loss, gradients = my_likelihood.compute_gradient(model, y, cpts)
 		loss_history.append(loss.numpy())
 
-		# param_list = [model.params[key].numpy() for key in keys_for_gradient]
-		# for i in range(len(param_list)):
-		# 	if len(np.shape(param_list[i]))==1:
-		# 		param_list[i] = np.expand_dims(param_list[i], axis = -1)
-
-		# param_history.append(np.concatenate(param_list, axis = -1))
-
 		for i in range(len(keys_for_gradient)):
 			param_history[keys_for_gradient[i]].append(model.params[keys_for_gradient[i]].numpy())
 			gradients_history[keys_for_gradient[i]].append(gradients[i])
-		
-		# gradients_history.append(gradients)
 	
 		optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
 
 		gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
 		gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
 
-		if iteration>10:
+		if iteration>0:
 			is_gradient_low = tf.reduce_all(gradients_L2_norm<my_likelihood.grad_threshold)
 			is_loss_stable = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<my_likelihood.loss_threshold)
-			early_stop = (is_gradient_low and is_loss_stable)
-                
+
+			if (is_gradient_low and is_loss_stable): 
+				early_stop_counter = early_stop_counter -1
+	
+			else:
+				early_stop_counter = my_likelihood.early_stop_counter
+	
+		if early_stop_counter==0:
+			early_stop = True
+	
 		iteration = iteration + 1
 
 	return loss_history, param_history, gradients_history

@@ -83,7 +83,7 @@ if __name__ == "__main__":
         change_param_values=changing_params_sim,
         cpts=[30, 100],
         T = 200,
-        N = 10000)
+        N = 100000)
     
     X_change_incidence, Y_change_incidence = simulate(
         Model = SIR,
@@ -92,7 +92,7 @@ if __name__ == "__main__":
         is_prevalence= False,
         cpts=[30, 100],
         T = 200,
-        N = 10000)    
+        N = 100000)    
     
     plt.plot(X_change[:,0,1], color = "red")
     plt.plot(tf.reduce_sum(X_change_incidence, axis = -2)[:,0,1], color = "orange")
