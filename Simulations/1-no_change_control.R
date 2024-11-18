@@ -139,13 +139,13 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_01_95_server.RData"
+file <- "Simulations/run_01_es_server.RData"
 save(tot_res, file = file)
 
 
 
 
-file <- "Simulations/run_01_90_server.RData"
+file <- "Simulations/run_01_es_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
@@ -224,20 +224,26 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
 ## looking into individual cases ##
 
 zoom <- edited |> filter(
-  max_cusum >30) |> 
+  max_cusum >30) |>
   arrange(max_cusum)
 View(zoom)
 
-for (i in 1:nrow(zoom)) {
+l = 1
+u <- nrow(zoom)
+
+for (i in l:u) {
   par(mfrow=c(2, 1))
   zoom[i, ]$cusum[[1]] |> plot(main = i)
   zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
 }
 
 
-
-
-
+# save the zoomed cases to a csv file
 z <- zoom[35, ]
 write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.1_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
 
+# create a ggplot of the zoomed case in z, plot the cusum statistics
+ggplot(z, aes(y = cusum[[1]], x = configuration)) + 
+ geom_line() +
+ title("Zoomed Case") +
+ theme_minimal()
