@@ -139,13 +139,13 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_01_es_server.RData"
+file <- "Simulations/run_005_server.RData"
 save(tot_res, file = file)
 
 
 
 
-file <- "Simulations/run_01_es_server.RData"
+file <- "Simulations/run_005_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
