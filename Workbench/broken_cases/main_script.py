@@ -106,20 +106,20 @@ plt.show()
 # plt.show()
 
 # #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-# change, model, cusum = epic_single_change(y_matrix,
-#                                         N =N,
-#                                         Model = SIR, 
-#                                         parameter_guidance = parameters_guidance, 
-#                                         thres = np.Inf, 
-#                                         likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = lr_schedule, momentum = 0.5), 
-# 				   									     n_grad_steps = 3000))
+change, model, cusum = epic_single_change(y_matrix,
+                                        N =N,
+                                        Model = SIR, 
+                                        parameter_guidance = parameters_guidance, 
+                                        thres = np.Inf, 
+                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = 0.01), 
+				   									     n_grad_steps = 10000))
 
 
-# # print(cusum)
-# # print(model.export_final_parameters())
+# print(cusum)
+# print(model.export_final_parameters())
 
-# plt.plot(cusum)
-# plt.show()
+plt.plot(cusum)
+plt.show()
 
 starting_values = { 
 	"p_0I" : 0.05,

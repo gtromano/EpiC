@@ -9,8 +9,8 @@ class Likelihood():
         pass
 
 class PAL(Likelihood):
-    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01, beta_1 = 0.95), n_grad_steps = 2000, 
-                 grad_threshold = 0.0001, param_threshold = 0.0001, loss_threshold = 0.0001, early_stop_counter = 200) -> None:
+    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01, beta_1 = 0.95), n_grad_steps = 2000, ) -> None:
+                #  grad_threshold = 0.0001, param_threshold = 0.0001, loss_threshold = 0.0001, early_stop_counter = 200) -> None:
         super().__init__()
         self.optimizer = optimizer
         self.n_grad_steps = n_grad_steps
@@ -19,10 +19,10 @@ class PAL(Likelihood):
         else:
             self.evaluate = self.evaluate_incidence
             
-        self.grad_threshold  = grad_threshold
-        self.param_threshold = param_threshold
-        self.loss_threshold = loss_threshold
-        self.early_stop_counter = early_stop_counter
+        # self.grad_threshold  = grad_threshold
+        # self.param_threshold = param_threshold
+        # self.loss_threshold = loss_threshold
+        # self.early_stop_counter = early_stop_counter
     
     # TODO: enforce that model is typed as Model
     def evaluate_prevalence(self, model, y, cpts):
@@ -147,44 +147,45 @@ class PAL(Likelihood):
         
         loss_history = []
 
-        early_stop = False
-        early_stop_counter = self.early_stop_counter
+        # early_stop = False
+        # early_stop_counter = self.early_stop_counter
         iteration  = 0
-        while ((iteration<self.n_grad_steps) and (early_stop==False)):
-            
+        # while ((iteration<self.n_grad_steps) and (early_stop==False)):
+        while (iteration<self.n_grad_steps):
+                
             loss, gradients = self.compute_gradient(model, y, cpts)
             loss_history.append(loss)
             
-            parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-                                            else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-                                            for i in range(len(gradients))], axis = -1)
+        #     parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
+        #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
+        #                                     for i in range(len(gradients))], axis = -1)
                         
         #     params_before = [model.params[key].copy() for key in keys_for_gradient]
             optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
             
-            parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-                                            else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-                                            for i in range(len(gradients))], axis = -1)
-        #     parameters_L2_norm = tf.sqrt(tf.reduce_sum(tf.math.pow(parameters_stacked - parameters_stacked_prev, 2), axis = -1))
-            parameters_L1_norm = tf.reduce_sum(tf.math.abs(parameters_stacked - parameters_stacked_prev), axis = -1)
+        #     parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
+        #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
+        #                                     for i in range(len(gradients))], axis = -1)
+        # #     parameters_L2_norm = tf.sqrt(tf.reduce_sum(tf.math.pow(parameters_stacked - parameters_stacked_prev, 2), axis = -1))
+        #     parameters_L1_norm = tf.reduce_sum(tf.math.abs(parameters_stacked - parameters_stacked_prev), axis = -1)
             
-            gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
-        #     gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
-            gradients_L1_norm = tf.reduce_sum(tf.math.abs(gradients_stacked), axis = -1)
+        #     gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
+        # #     gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
+        #     gradients_L1_norm = tf.reduce_sum(tf.math.abs(gradients_stacked), axis = -1)
             
-            if iteration>0:
-                is_gradient_low = tf.reduce_all(gradients_L1_norm<self.grad_threshold)
-                is_loss_stable  = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<self.loss_threshold)
-                are_params_stable = tf.reduce_all(parameters_L1_norm<self.param_threshold)
+        #     if iteration>0:
+        #         is_gradient_low = tf.reduce_all(gradients_L1_norm<self.grad_threshold)
+        #         is_loss_stable  = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<self.loss_threshold)
+        #         are_params_stable = tf.reduce_all(parameters_L1_norm<self.param_threshold)
                 
-                if (is_gradient_low and is_loss_stable and are_params_stable): 
-                    early_stop_counter = early_stop_counter -1
+        #         if (is_gradient_low and is_loss_stable and are_params_stable): 
+        #             early_stop_counter = early_stop_counter -1
                     
-                else:
-                    early_stop_counter = self.early_stop_counter
+        #         else:
+        #             early_stop_counter = self.early_stop_counter
                     
-                if early_stop_counter==0:
-                    early_stop = True
+        #         if early_stop_counter==0:
+        #             early_stop = True
                     
             iteration = iteration + 1
 

@@ -55,10 +55,11 @@ def grad_optimisation(y, N, Model, parameter_guidance, parameter_initialization,
 	for key in keys_for_gradient:
 		gradients_history[key] = []
 
-	early_stop = False
-	early_stop_counter = my_likelihood.early_stop_counter
+	# early_stop = False
+	# early_stop_counter = my_likelihood.early_stop_counter
 	iteration  = 0
-	while ((iteration<my_likelihood.n_grad_steps) and (early_stop==False)):
+	# while ((iteration<my_likelihood.n_grad_steps) and (early_stop==False)):
+	while (iteration<my_likelihood.n_grad_steps):
 		
 		loss, gradients = my_likelihood.compute_gradient(model, y, cpts)
 		loss_history.append(loss.numpy())
@@ -67,35 +68,35 @@ def grad_optimisation(y, N, Model, parameter_guidance, parameter_initialization,
 			param_history[keys_for_gradient[i]].append(model.params[keys_for_gradient[i]].numpy())
 			gradients_history[keys_for_gradient[i]].append(gradients[i])
 
-		parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-							else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-							for i in range(len(gradients))], axis = -1)
+		# parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
+		# 					else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
+		# 					for i in range(len(gradients))], axis = -1)
 	
 		optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
 
-		parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-						else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-						for i in range(len(gradients))], axis = -1)
-		# parameters_L2_norm = tf.sqrt(tf.reduce_sum(tf.math.pow(parameters_stacked - parameters_stacked_prev, 2), axis = -1))
-		parameters_L1_norm = tf.reduce_sum(tf.math.abs(parameters_stacked - parameters_stacked_prev), axis = -1)
+		# parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
+		# 				else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
+		# 				for i in range(len(gradients))], axis = -1)
+		# # parameters_L2_norm = tf.sqrt(tf.reduce_sum(tf.math.pow(parameters_stacked - parameters_stacked_prev, 2), axis = -1))
+		# parameters_L1_norm = tf.reduce_sum(tf.math.abs(parameters_stacked - parameters_stacked_prev), axis = -1)
 
-		gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
-		# gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
-		gradients_L1_norm = tf.reduce_sum(tf.math.abs(gradients_stacked), axis = -1)
+		# gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
+		# # gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
+		# gradients_L1_norm = tf.reduce_sum(tf.math.abs(gradients_stacked), axis = -1)
 
-		if iteration>0:
-			is_gradient_low = tf.reduce_all(gradients_L1_norm<my_likelihood.grad_threshold)
-			is_loss_stable = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<my_likelihood.loss_threshold)
-			are_params_stable = tf.reduce_all(parameters_L1_norm<my_likelihood.param_threshold)
+		# if iteration>0:
+		# 	is_gradient_low = tf.reduce_all(gradients_L1_norm<my_likelihood.grad_threshold)
+		# 	is_loss_stable = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<my_likelihood.loss_threshold)
+		# 	are_params_stable = tf.reduce_all(parameters_L1_norm<my_likelihood.param_threshold)
 
-			if (is_gradient_low and is_loss_stable and are_params_stable): 
-				early_stop_counter = early_stop_counter -1
+		# 	if (is_gradient_low and is_loss_stable and are_params_stable): 
+		# 		early_stop_counter = early_stop_counter -1
 	
-			else:
-				early_stop_counter = my_likelihood.early_stop_counter
+		# 	else:
+		# 		early_stop_counter = my_likelihood.early_stop_counter
 	
-		if early_stop_counter==0:
-			early_stop = True
+		# if early_stop_counter==0:
+		# 	early_stop = True
 	
 		iteration = iteration + 1
 
