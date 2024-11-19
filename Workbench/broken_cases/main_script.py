@@ -124,8 +124,8 @@ while max_runs_left >= 1:
     print(min(cusum))
     plt.plot(cusum)
     plt.show()
-    n_grad_steps *= 1.1
-    learning_rate /= 2
+    n_grad_steps *= 2
+    #learning_rate /= 2
     max_runs_left -= 1
   else:
     break

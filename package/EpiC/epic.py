@@ -1,4 +1,7 @@
 import tensorflow as tf
+import tensorflow_probability as tfp  # Import TensorFlow Probability
+import warnings  # Import warnings module
+
 
 def GLR(tau_candidate, y_rw, likelihood, model):
 
@@ -7,9 +10,31 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     loss = my_optim.optimise_params(model, y_rw, tau_candidate)
 
     log_likelihoods = my_optim.evaluate(model, y_rw, tau_candidate)
+  
+    cusum = -log_likelihoods[-1] + log_likelihoods
+    
+
+    # Example usage within a TensorFlow context
+    if tf.reduce_min(cusum) < -1:
+        truncated = tf.where(cusum < 0, cusum, 0)
+        differences = tf.experimental.numpy.diff(truncated)
+
+        # Calculate the 50th percentile (median) of differences
+        median_diff = tfp.stats.percentile(differences, 50.0, interpolation='linear')
+
+        if tf.not_equal(median_diff, 0):  # Check if the median is not zero
+            warnings.warn(
+                "Please check cusum values as it seems the algorithm has not converged yet. Try increasing gradient steps or learning rate.",
+                UserWarning
+            )
+        else:
+            warnings.warn(
+                "Please check cusum values. If you observe spikes, please reduce learning rate. If you observe some negative values, followed by some really large positive values, try increase gradient steps or tune learning rate.",
+                UserWarning
+            )
 
     # last one is the no-change cost
-    return -log_likelihoods[-1] + log_likelihoods
+    return cusum
 
 
 def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, first_iter=None, stop_at_first_change=False, verbose=False):
