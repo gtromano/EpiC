@@ -1,6 +1,6 @@
 ## future settings ##
 library(future)
-CORES <- 4
+CORES <- 5
 
 #plan(sequential) # multicore on local machine
 plan(multisession, workers = CORES) # multicore on local machine
@@ -58,36 +58,18 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = FALSE, beta = TRUE)
   ) |> list()
-  
-  # bT_gT <- run_single_change(
-  # list(p_0I = p_0I, p_0R = p_0R,
-  #       q_S = q_S, q_I = q_I, q_R = q_R,
-  #       gamma = TRUE, beta = TRUE)
-  #       ) |> list()
-  
+    
   bT_gF_qIF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE)
   ) |> list()
-  
-  # bT_gF_pIF <- run_single_change(
-  # list(p_0I = FALSE, p_0R = p_0R,
-  #       q_S = q_S, q_I = q_I, q_R = q_R,
-  #       gamma = FALSE, beta = TRUE)
-  #       ) |> list()
-  
+    
   bT_gF_pIF_qIF <- run_single_change(
     list(p_0I = FALSE, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE)
   ) |> list()
-  
-  # bT_allF <- run_single_change(
-  # list(p_0I = FALSE, p_0R = FALSE,
-  #       q_S = FALSE, q_I = FALSE, q_R = FALSE,
-  #       gamma = FALSE, beta = TRUE)
-  #       ) |> list()
   
   
   # we store the first outputs in a tibble, in preparation for conversion
@@ -123,7 +105,9 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
 REPS = 10
 source("Simulations/createSimTibble.R")
 
+sims_table <- sims_table |> filter(p_0I == 0.01, q_I %in% c(0.05, 0.1), N %in% c(1e6, 1e7))
 
+#### running the simulation ####
 
 # Make the function robust to errors using possibly()
 safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
@@ -145,7 +129,7 @@ save(tot_res, file = file)
 
 
 
-file <- "Simulations/run_005_server.RData"
+file <- "Simulations/run3_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)

@@ -4,7 +4,7 @@ import re
 
 #filename = "./adam0.1_0.9/adam0.1_0.9__10_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_conf_bT_gF_.csv"
 
-filename = "Workbench/broken_cases/adam0.1_0.9/_3_beta_0.2_gamma_0.1_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
+filename = "Workbench/broken_cases/adam0.1_0.9/_4_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_gF_.csv"
 
 
 #### TUNING #####
@@ -105,19 +105,37 @@ plt.show()
 # plt.plot(steps, learning_rates)
 # plt.show()
 
-# #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-change, model, cusum = epic_single_change(y_matrix,
-                                        N =N,
-                                        Model = SIR, 
-                                        parameter_guidance = parameters_guidance, 
-                                        thres = np.Inf, 
-                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = 0.01), 
-				   									     n_grad_steps = 10000))
+
+max_runs_left = 3
+learning_rate = 0.01
+n_grad_steps = 2000
+while max_runs_left >= 1:
+  print(max_runs_left)
+  # #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
+  change, model, cusum = epic_single_change(y_matrix,
+                                          N =N,
+                                          Model = SIR, 
+                                          parameter_guidance = parameters_guidance, 
+                                          thres = np.Inf, 
+                                          likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
+  				   									     n_grad_steps = n_grad_steps))
+  
+  if min(cusum) < -5:
+    print(min(cusum))
+    plt.plot(cusum)
+    plt.show()
+    n_grad_steps *= 1.1
+    learning_rate /= 2
+    max_runs_left -= 1
+  else:
+    break
 
 
 # print(cusum)
 # print(model.export_final_parameters())
 
+
+plt.figure()
 plt.plot(cusum)
 plt.show()
 

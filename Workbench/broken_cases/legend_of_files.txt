@@ -1,0 +1,5 @@
+
+
+filename = "Workbench/broken_cases/adam0.1_0.9/_3_beta_0.2_gamma_0.1_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
+Cusum blown up to 2000, no negative values
+

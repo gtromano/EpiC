@@ -1,0 +1,250 @@
+## future settings ##
+library(future)
+CORES <- 10
+
+#plan(sequential) # multicore on local machine
+plan(multisession, workers = CORES) # multicore on local machine
+#plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
+options(future.globals.maxSize = 16000 * 1024^2)  # 16GB
+
+## r libraries ##
+library(purrr)
+library(furrr)
+library(dplyr)
+library(tidyr)
+
+
+### run one scenario ###
+# run one scenario creates a self-contained python enviroment that could be run 
+# in parallel using futures.
+# we can run this function using a future_map, for instance
+
+run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
+  
+  
+  # importing the python modules and helper functions
+  source("Simulations/0-pyimports_and_tools.R")
+  
+  # generate data
+  my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta =  c(beta, beta),
+                               p_0I = p_0I, p_0R = p_0R,
+                               q_S = q_S, q_I = q_I, q_R = q_R,
+                               N = N, T = 200)
+  
+  # just a lambda running a single change scenario
+  run_single_change <- function(parameter_guidance) {
+    epic_single_change(
+      y = my_data[[2]],
+      N = N,
+      Model = SIR,
+      parameter_guidance = parameter_guidance,
+      thres = Inf,
+      likelihood = PAL
+    )
+  }
+  # safely to prevent bugs
+  run_single_change <- safely(run_single_change)
+  
+  # here we run the lambda function over a variety of model configurations
+  
+  bT <- run_single_change(
+    list(p_0I = p_0I, p_0R = p_0R,
+         q_S = q_S, q_I = q_I, q_R = q_R,
+         gamma = gamma, beta = TRUE)
+  ) |> list()
+  
+  bT_gF <- run_single_change(
+    list(p_0I = p_0I, p_0R = p_0R,
+         q_S = q_S, q_I = q_I, q_R = q_R,
+         gamma = FALSE, beta = TRUE)
+  ) |> list()
+  
+  # bT_gT <- run_single_change(
+  # list(p_0I = p_0I, p_0R = p_0R,
+  #       q_S = q_S, q_I = q_I, q_R = q_R,
+  #       gamma = TRUE, beta = TRUE)
+  #       ) |> list()
+  
+  bT_gF_qIF <- run_single_change(
+    list(p_0I = p_0I, p_0R = p_0R,
+         q_S = q_S, q_I = FALSE, q_R = q_R,
+         gamma = FALSE, beta = TRUE)
+  ) |> list()
+  
+  # bT_gF_pIF <- run_single_change(
+  # list(p_0I = FALSE, p_0R = p_0R,
+  #       q_S = q_S, q_I = q_I, q_R = q_R,
+  #       gamma = FALSE, beta = TRUE)
+  #       ) |> list()
+  
+  bT_gF_pIF_qIF <- run_single_change(
+    list(p_0I = FALSE, p_0R = p_0R,
+         q_S = q_S, q_I = FALSE, q_R = q_R,
+         gamma = FALSE, beta = TRUE)
+  ) |> list()
+  
+  # bT_allF <- run_single_change(
+  # list(p_0I = FALSE, p_0R = FALSE,
+  #       q_S = FALSE, q_I = FALSE, q_R = FALSE,
+  #       gamma = FALSE, beta = TRUE)
+  #       ) |> list()
+  
+  
+  # we store the first outputs in a tibble, in preparation for conversion
+  out <- tibble(
+    reps = reps,
+    beta = beta,
+    gamma = gamma,
+    p_0I = p_0I, p_0R = p_0R,
+    q_S = q_S, q_I = q_I, q_R = q_R,
+    N = N,
+    y = list(my_data),
+    bT = bT,
+    bT_gF = bT_gF,
+    #bT_gT = bT_gT,
+    bT_gF_qIF = bT_gF_qIF,
+    #bT_gF_pIF = bT_gF_pIF,
+    bT_gF_pIF_qIF = bT_gF_pIF_qIF
+    #bT_allF = bT_allF
+  ) |> 
+    pivot_longer(names_to = "configuration", values_to = "output", -c(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N, y))
+  
+  # summarising and converting data to r before exporting
+  out_formatted <- out %>% mutate(
+    y_m = map(y, \(.x) convert_data_to_R(.x)),
+    cusum = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[3]]$numpy()),
+    est_model_p = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[2]]$export_final_parameters())
+  ) |> select(-y, -output)
+  
+  out_formatted
+}
+
+
+REPS = 10
+source("Simulations/createSimTibble.R")
+
+
+#### running the simulation ####
+
+# Make the function robust to errors using possibly()
+safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
+  reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
+))
+
+# Run the simulation on the subset of sims_table
+tot_res <- future_pmap(sims_table, safe_run_one_scenario, .progress = TRUE)
+
+file <- "Simulations/run_server_bkp.RData"
+save(tot_res, file = file)
+
+# Combine results and filter out any failed runs
+tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
+
+file <- "Simulations/run_005_server.RData"
+save(tot_res, file = file)
+
+
+
+
+file <- "Simulations/run3_server.RData"
+load(file)
+### analysis of the results ###
+library(tidyverse)
+
+
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I), 
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
+  q_vec = paste(q_S, q_I, q_R), 
+  p_0vec = paste(p_0I, p_0R), 
+  N = as.factor(N)
+)
+
+
+edited |>
+  group_by(beta, gamma, q_vec, p_0vec, N, configuration) |>
+  summarise(
+    beta_mean_error = mean(epsilon_beta, na.rm = T),
+    gamma_mean_error = mean(epsilon_gamma, na.rm = T),
+    q_I_mean_error = mean(epsilon_qI, na.rm = T),
+    p0_I_mean_error = mean(epsilon_p_0I, na.rm = T),
+    gamma_mean = mean(gamma_est, na.rm = T),
+    gamma_sd = sd(gamma_est, na.rm = T),
+    cs = mean(max_cusum),
+    n = n()
+  ) |> View()
+
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+
+# qI error
+ggplot(edited, aes(y = epsilon_qI, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+
+# cusum stat
+ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) + 
+  ylim(-10, 10)
+# mean of the cusum stats across replicates
+
+## looking into individual cases ##
+
+zoom <- edited |> filter(
+  max_cusum >30) |>
+  arrange(max_cusum)
+View(zoom)
+
+l = 1
+u <- nrow(zoom)
+
+for (i in l:u) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
+}
+
+
+# save the zoomed cases to a csv file
+z <- zoom[35, ]
+write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.1_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+
+# create a ggplot of the zoomed case in z, plot the cusum statistics
+ggplot(z, aes(y = cusum[[1]], x = configuration)) + 
+ geom_line() +
+ title("Zoomed Case") +
+ theme_minimal()
