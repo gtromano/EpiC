@@ -5,7 +5,7 @@ CORES <- 5
 #plan(sequential) # multicore on local machine
 plan(multisession, workers = CORES) # multicore on local machine
 #plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
-options(future.globals.maxSize = 16000 * 1024^2)  # 16GB
+options(future.globals.maxSize = 20000 * 1024^2)  # 20GB
 
 ## r libraries ##
 library(purrr)
@@ -32,15 +32,30 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
                                N = N, T = 200)
   
   # just a lambda running a single change scenario
-  run_single_change <- function(parameter_guidance) {
-    epic_single_change(
-      y = my_data[[2]],
-      N = N,
-      Model = SIR,
-      parameter_guidance = parameter_guidance,
-      thres = Inf,
-      likelihood = PAL
-    )
+  run_single_change <- function(parameter_guidance, learning_rate, n_grad_steps) {
+
+    max_runs_left <- 4
+    while(max_runs_left >= 1) {
+      out <- epic_single_change(
+        y = my_data[[2]],
+        N = N,
+        Model = SIR,
+        parameter_guidance = parameter_guidance,
+        thres = Inf,
+        likelihood = function() PAL(optimizer = function() Adam(learning_rate = learning_rate), n_grad_steps = n_grad_steps)
+      )
+      cusum <- out[[3]]$numpy()
+
+      if (min(cusum) < -3) {
+        n_grad_steps <- n_grad_steps * 2
+        max_runs_left <- max_runs_left - 1
+      } else {
+        max_runs_left <- 0
+      }
+
+    }
+
+    return(out)
   }
   # safely to prevent bugs
   run_single_change <- safely(run_single_change)
@@ -50,25 +65,33 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   bT <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = q_I, q_R = q_R,
-         gamma = gamma, beta = TRUE)
+         gamma = gamma, beta = TRUE),
+    learning_rate = 0.01,
+    n_grad_steps = 1000
   ) |> list()
   
   bT_gF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = q_I, q_R = q_R,
-         gamma = FALSE, beta = TRUE)
+         gamma = FALSE, beta = TRUE),
+    learning_rate = 0.01,
+    n_grad_steps = 1000
   ) |> list()
     
   bT_gF_qIF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
-         gamma = FALSE, beta = TRUE)
+         gamma = FALSE, beta = TRUE),
+    learning_rate = 0.05,
+    n_grad_steps = 1000
   ) |> list()
     
   bT_gF_pIF_qIF <- run_single_change(
     list(p_0I = FALSE, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
-         gamma = FALSE, beta = TRUE)
+         gamma = FALSE, beta = TRUE),
+    learning_rate = 0.05,
+    n_grad_steps = 2000
   ) |> list()
   
   
@@ -83,11 +106,8 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
     y = list(my_data),
     bT = bT,
     bT_gF = bT_gF,
-    #bT_gT = bT_gT,
     bT_gF_qIF = bT_gF_qIF,
-    #bT_gF_pIF = bT_gF_pIF,
     bT_gF_pIF_qIF = bT_gF_pIF_qIF
-    #bT_allF = bT_allF
   ) |> 
     pivot_longer(names_to = "configuration", values_to = "output", -c(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N, y))
   
@@ -105,17 +125,18 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
 REPS = 10
 source("Simulations/createSimTibble.R")
 
-sims_table <- sims_table |> filter(p_0I == 0.01, q_I %in% c(0.05, 0.1), N %in% c(1e6, 1e7))
 
 #### running the simulation ####
 
 # Make the function robust to errors using possibly()
-safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
-  reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
-))
+# safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
+#   reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
+# ))
 
 # Run the simulation on the subset of sims_table
-tot_res <- future_pmap(sims_table, safe_run_one_scenario, .progress = TRUE)
+tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
+
+#pmap(sims_table[1, ], run_one_scenario, .progress = TRUE)
 
 file <- "Simulations/run_server_bkp.RData"
 save(tot_res, file = file)
@@ -123,17 +144,31 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_005_server.RData"
+file <- "Simulations/run_1_variable_server.RData"
 save(tot_res, file = file)
 
 
 
 
-file <- "Simulations/run_005_server.RData"
+file <- "Simulations/run_1_variable_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
 
+
+# aaa = sims_table |> group_by(beta, gamma, N, p_0I, q_I) |> 
+#   summarise(n_reps = n())
+# 
+# par(mfrow = c(4, 4))
+# for(i in 1:nrow(aaa)) {
+#   
+#   s <- aaa[i, ]
+#   
+#   my_scenario = tot_res |> filter(beta == s$beta, gamma == s$gamma, N == s$N, p_0I == s$p_0I, q_I == s$q_I, reps == 1, configuration == "bT")
+#   plot(my_scenario$y_m[[1]], main = paste("beta", s$beta, "gamma", round(s$gamma, 2), "qI", s$q_I, "p0I", s$p_0I, "N", s$N))
+#   
+# }
+# par(mfrow = c(1, 1))
 
 edited <- tot_res |> mutate(
   max_cusum = map_dbl(cusum, max),
@@ -204,6 +239,18 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
   facet_wrap(q_vec~p_0vec) + 
   ylim(-10, 10)
 # mean of the cusum stats across replicates
+
+# cusum stat
+ggplot(edited, aes(y = y_m, x = 1:length(y_m))) +
+  geom_line() +
+  facet_wrap(q_vec~p_0vec)
+
+edited |>
+  group_by(beta, gamma, q_vec, p_0vec, N) |>
+  summarise(
+    y = map(y_m, \(y) y)
+  ) 
+
 
 ## looking into individual cases ##
 

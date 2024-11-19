@@ -6,6 +6,8 @@ from simulate import simulate
 from utils import plot_epidemic
 from epic import epic, epic_single_change
 
+from tensorflow.keras.optimizers import Adam
+
 print("Imported all functions from epic")
 
 
