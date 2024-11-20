@@ -122,6 +122,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
     model.init_parallel_parameters(T)
 
     tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, T, T), dtype = tf.int32), axis =1)
+    # tau_candidate = tf.expand_dims(tf.cast(tf.linspace(6, T - 5, T - 10), dtype = tf.int32), axis =1)
 
     calQ = GLR(tau_candidate, y, likelihood, model)
 

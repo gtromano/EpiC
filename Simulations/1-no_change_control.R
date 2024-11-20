@@ -1,41 +1,30 @@
-## future settings ##
-library(future)
-CORES <- 5
+## Parallel settings ##
+library(parallel)
+CORES <- 30
+options(mc.cores = CORES)  # Set the number of cores for mclapply
 
-#plan(sequential) # multicore on local machine
-plan(multisession, workers = CORES) # multicore on local machine
-#plan(cluster, workers = rep("REMOTE@REMOTE", CORES)) # multicore on remote machine
-options(future.globals.maxSize = 20000 * 1024^2)  # 20GB
-
-## r libraries ##
+## R libraries ##
 library(purrr)
-library(furrr)
 library(dplyr)
 library(tidyr)
 
-
-### run one scenario ###
-# run one scenario creates a self-contained python enviroment that could be run 
-# in parallel using futures.
-# we can run this function using a future_map, for instance
-
+### Run one scenario ###
+# The function remains largely unchanged, but ensure it is robust for parallel processing
 run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   
-  
-  # importing the python modules and helper functions
+  # Import Python modules and helper functions
   source("Simulations/0-pyimports_and_tools.R")
   
-  # generate data
-  my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta =  c(beta, beta),
+  # Generate data
+  my_data <- generate_SIR_data(gamma = c(gamma, gamma), beta = c(beta, beta),
                                p_0I = p_0I, p_0R = p_0R,
                                q_S = q_S, q_I = q_I, q_R = q_R,
                                N = N, T = 200)
   
-  # just a lambda running a single change scenario
+  # Define a lambda for a single change scenario
   run_single_change <- function(parameter_guidance, learning_rate, n_grad_steps) {
-
-    max_runs_left <- 4
-    while(max_runs_left >= 1) {
+    max_runs_left <- 3
+    while (max_runs_left >= 1) {
       out <- epic_single_change(
         y = my_data[[2]],
         N = N,
@@ -45,29 +34,26 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
         likelihood = function() PAL(optimizer = function() Adam(learning_rate = learning_rate), n_grad_steps = n_grad_steps)
       )
       cusum <- out[[3]]$numpy()
-
+      
       if (min(cusum) < -3) {
         n_grad_steps <- n_grad_steps * 2
         max_runs_left <- max_runs_left - 1
       } else {
         max_runs_left <- 0
       }
-
     }
-
     return(out)
   }
-  # safely to prevent bugs
+  # Make run_single_change robust
   run_single_change <- safely(run_single_change)
   
-  # here we run the lambda function over a variety of model configurations
-  
+  # Run the lambda function for various configurations
   bT <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = gamma, beta = TRUE),
     learning_rate = 0.01,
-    n_grad_steps = 1000
+    n_grad_steps = 1500
   ) |> list()
   
   bT_gF <- run_single_change(
@@ -75,27 +61,26 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = FALSE, beta = TRUE),
     learning_rate = 0.01,
-    n_grad_steps = 1000
+    n_grad_steps = 2000
   ) |> list()
-    
+  
   bT_gF_qIF <- run_single_change(
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE),
-    learning_rate = 0.05,
-    n_grad_steps = 1000
+    learning_rate = 0.02,
+    n_grad_steps = 2000
   ) |> list()
-    
+  
   bT_gF_pIF_qIF <- run_single_change(
     list(p_0I = FALSE, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE),
-    learning_rate = 0.05,
-    n_grad_steps = 2000
+    learning_rate = 0.02,
+    n_grad_steps = 3000
   ) |> list()
   
-  
-  # we store the first outputs in a tibble, in preparation for conversion
+  # Store the results in a tibble
   out <- tibble(
     reps = reps,
     beta = beta,
@@ -111,7 +96,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   ) |> 
     pivot_longer(names_to = "configuration", values_to = "output", -c(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N, y))
   
-  # summarising and converting data to r before exporting
+  # Format and return the results
   out_formatted <- out %>% mutate(
     y_m = map(y, \(.x) convert_data_to_R(.x)),
     cusum = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[3]]$numpy()),
@@ -121,23 +106,27 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
   out_formatted
 }
 
-
-REPS = 10
+REPS <- 10
 source("Simulations/createSimTibble.R")
 
-
-#### running the simulation ####
+#### Running the simulation ####
 
 # Make the function robust to errors using possibly()
-# safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
-#   reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
-# ))
+safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
+  reps = NA, beta = NA, gamma = NA, p_0I = NA, p_0R = NA, q_S = NA, q_I = NA, q_R = NA, N = NA, configuration = NA, y_m = NA, cusum = NA, est_model_p = NA
+))
 
-# Run the simulation on the subset of sims_table
-tot_res <- future_pmap(sims_table, run_one_scenario, .progress = TRUE)
+# Use mclapply to run simulations in parallel
+tot_res <- mclapply(seq_len(nrow(sims_table)), function(i) {
+  params <- sims_table[i, ]
+  safe_run_one_scenario(
+    reps = params$reps, beta = params$beta, gamma = params$gamma,
+    p_0I = params$p_0I, p_0R = params$p_0R, q_S = params$q_S,
+    q_I = params$q_I, q_R = params$q_R, N = params$N
+  )
+}, mc.cores = CORES, mc.preschedule = FALSE)
 
-#pmap(sims_table[1, ], run_one_scenario, .progress = TRUE)
-
+# Save the results
 file <- "Simulations/run_server_bkp.RData"
 save(tot_res, file = file)
 
@@ -213,7 +202,6 @@ ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), c
   facet_wrap(q_vec~p_0vec) +
   scale_y_log10()
 
-
 # qI error
 ggplot(edited, aes(y = epsilon_qI, x = configuration, lty = as.factor(beta), col = N)) +
   geom_boxplot() +
@@ -237,7 +225,7 @@ ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma)
 ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col = N)) +
   geom_boxplot() +
   facet_wrap(q_vec~p_0vec) + 
-  ylim(-10, 10)
+  ylim(-10, 20)
 # mean of the cusum stats across replicates
 
 # cusum stat
@@ -255,7 +243,7 @@ edited |>
 ## looking into individual cases ##
 
 zoom <- edited |> filter(
-  max_cusum >30) |>
+  max_cusum > 20) |>
   arrange(max_cusum)
 View(zoom)
 
@@ -278,3 +266,30 @@ ggplot(z, aes(y = cusum[[1]], x = configuration)) +
  geom_line() +
  title("Zoomed Case") +
  theme_minimal()
+
+
+
+### plot of all cusums
+
+zoom <- edited |> group_by(beta, gamma, q_vec, p_0vec, N, configuration) |>
+  arrange(max_cusum)
+
+l = 1
+u <- nrow(zoom)
+
+par(mfrow=c(4, 4))
+for (i in l:u) {
+  zoom[i, ]$cusum[[1]] |> plot(main = paste(i, "-", zoom[i, ]$configuration))
+}
+par(mfrow=c(1, 1))
+
+z <- zoom[1234, ]$cusum[[1]]
+z <- c(0, z, 0)
+plot(z)
+
+n <- length(z)
+aa <- abs(z[2:(n-1)] - (z[1:(n-2)] + z[3:n])/2)
+
+aa |> plot()
+abline(h = 3 *  quantile(aa, probs = .75))
+
