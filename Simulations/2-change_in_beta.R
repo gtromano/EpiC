@@ -125,7 +125,7 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
 
 
 
-REPS <- 10
+REPS <- 30
 source("Simulations/createSimTibble.R")
 
 sims_table <- generateTable(
@@ -134,7 +134,7 @@ sims_table <- generateTable(
     beta = list(0.2),
     gamma = list(0.2 / 1.5)
   ),
-  grid = list(N = c(1e6)),
+  grid = list(N = c(1e5, 1e6)),
   changeParams = list(delta_b = c(-0.1, -0.05, -0.03, -0.01, 0.01, 0.03, 0.05, 0.1), delta_g = 0, cpts = c(25, 75)),
   defaultValues = list(
     p_0I = 0.01,
@@ -172,38 +172,29 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_1_betachange_server.RData"
+file <- "Simulations/run_2_betachange_server.RData"
 save(tot_res, file = file)
 
 
 ### performing a re-run to solve the issues of the non-delivered cores #####
 # Assuming tot_res_grouped is the first dataset you showed:
 tot_res_grouped <- tot_res |> 
-  group_by(reps, delta_b, cpts) |> 
+  group_by(reps, N, delta_b, cpts) |> 
   summarise(n(), .groups = "drop")
 
 # Perform the anti_join to find rows in sims_table not in tot_res_grouped
 non_matching_rows <- sims_table %>%
-  anti_join(tot_res_grouped, by = c("reps", "delta_b", "cpts"))
+  anti_join(tot_res_grouped, by = c("reps", "N", "delta_b", "cpts"))
 
 runs_left <- 3
 
 while(nrow(non_matching_rows) != 0 && runs_left > 0) {
   
-  # Assuming tot_res_grouped is the first dataset you showed:
-  tot_res_grouped <- tot_res |> 
-    group_by(reps, delta_b, cpts) |> 
-    summarise(n(), .groups = "drop")
-  
-  # Perform the anti_join to find rows in sims_table not in tot_res_grouped
-  non_matching_rows <- sims_table %>%
-    anti_join(tot_res_grouped, by = c("reps", "delta_b", "cpts"))
-  
   # View the result
   # # Use mclapply to run simulations in parallel
   tot_res_second <- mclapply(seq_len(nrow(non_matching_rows)), function(i) {
     print(paste0("Starting simulation ", i)) # Update progress
-    params <- sims_table[i, ]
+    params <- non_matching_rows[i, ]
     safe_run_one_scenario(
       reps = params$reps, beta = params$beta, gamma = params$gamma,
       delta_g = params$delta_g, delta_b = params$delta_b, cpts = params$cpts,
@@ -220,6 +211,15 @@ while(nrow(non_matching_rows) != 0 && runs_left > 0) {
   
   save(tot_res, file = file)
   
+  # Assuming tot_res_grouped is the first dataset you showed:
+  tot_res_grouped <- tot_res |> 
+    group_by(reps, N, delta_b, cpts) |> 
+    summarise(n(), .groups = "drop")
+  
+  # Perform the anti_join to find rows in sims_table not in tot_res_grouped
+  non_matching_rows <- sims_table %>%
+    anti_join(tot_res_grouped, by = c("reps", "N", "delta_b", "cpts"))
+  
 }
 
 ########################
@@ -228,11 +228,11 @@ while(nrow(non_matching_rows) != 0 && runs_left > 0) {
 
 
 library(tidyverse)
-load("Simulations/run_1_betachange_server.RData")
+load(file)
 
 
-cp_25 <- tot_res |> filter(cpts == 25) |>
-  mutate(cp_est = unlist(cp_est))
+cp_25 <- tot_res |>
+  mutate(cp_est = unlist(cp_est)) |> filter(cpts == 75)
 
 ggplot(cp_25, aes(x = cp_est)) + 
   geom_histogram() + 
