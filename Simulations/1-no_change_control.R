@@ -68,8 +68,8 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
     list(p_0I = p_0I, p_0R = p_0R,
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE),
-    learning_rate = 0.02,
-    n_grad_steps = 2000
+    learning_rate = 0.015,
+    n_grad_steps = 3000
   ) |> list()
   
   bT_gF_pIF_qIF <- run_single_change(
@@ -109,6 +109,56 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
 REPS <- 10
 source("Simulations/createSimTibble.R")
 
+
+sims_table <- rbind(
+  generateTable(
+    reps = REPS,
+    combinedGrid = list(
+      beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+      gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+    ),
+    grid = list(N = c(1e4, 1e5, 1e7)),
+    defaultValues = list(
+      p_0I = 0.01,
+      p_0R = 0.0,
+      q_S = 0.0,
+      q_I = 0.1,
+      q_R = 0.0
+    )
+  ),
+  generateTable(
+    reps = REPS,
+    combinedGrid = list(
+      beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+      gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+    ),
+    grid = list(p_0I = list(0.01, 0.1)),
+    defaultValues = list(
+      p_0R = 0.0,
+      q_S = 0.0,
+      q_I = 0.1,
+      q_R = 0.0,
+      N = 1e6
+    )
+  ),
+  generateTable(
+    reps = REPS,
+    combinedGrid = list(
+      beta = list(0.2, 0.1, 0.2, 0.3, 0.2),
+      gamma = list(0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2)
+    ),
+    grid = list(q_I = list(0.05, 0.1, 0.2, 0.5)),
+    defaultValues = list(
+      p_0I = 0.01,
+      p_0R = 0.0,
+      q_S = 0.0,
+      q_R = 0.0,
+      N = 1e6
+    )
+  )
+)
+
+
 #### Running the simulation ####
 
 # Make the function robust to errors using possibly()
@@ -133,13 +183,13 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_1_variable_server.RData"
+file <- "Simulations/run_2_variable_server.RData"
 save(tot_res, file = file)
 
 
 
 
-file <- "Simulations/run_1_variable_server.RData"
+file <- "Simulations/run_2_variable_server.RData"
 load(file)
 ### analysis of the results ###
 library(tidyverse)
@@ -226,18 +276,6 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
   geom_boxplot() +
   facet_wrap(q_vec~p_0vec) + 
   ylim(-10, 20)
-# mean of the cusum stats across replicates
-
-# cusum stat
-ggplot(edited, aes(y = y_m, x = 1:length(y_m))) +
-  geom_line() +
-  facet_wrap(q_vec~p_0vec)
-
-edited |>
-  group_by(beta, gamma, q_vec, p_0vec, N) |>
-  summarise(
-    y = map(y_m, \(y) y)
-  ) 
 
 
 ## looking into individual cases ##
@@ -293,3 +331,12 @@ aa <- abs(z[2:(n-1)] - (z[1:(n-2)] + z[3:n])/2)
 aa |> plot()
 abline(h = 3 *  quantile(aa, probs = .75))
 
+
+### saving thresholds for runs
+
+thresholds <- edited |> 
+  filter(q_I == 0.1, p_0I == 0.01, N == 1e6) |>
+  group_by(configuration) |>
+  summarise(tresh = quantile(max_cusum, probs = .99)) |> deframe()
+
+save(thresholds, file = "Simulations/tresholds.RData")  
