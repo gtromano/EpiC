@@ -155,7 +155,7 @@ safe_run_one_scenario <- possibly(run_one_scenario, otherwise = tibble(
 
 # # Use mclapply to run simulations in parallel
 tot_res <- mclapply(seq_len(nrow(sims_table)), function(i) {
-  p(sprintf("Starting simulation %d", i)) # Update progress
+  print(paste0("Starting simulation ", i)) # Update progress
   params <- sims_table[i, ]
   safe_run_one_scenario(
     reps = params$reps, beta = params$beta, gamma = params$gamma,
@@ -164,7 +164,6 @@ tot_res <- mclapply(seq_len(nrow(sims_table)), function(i) {
     q_I = params$q_I, q_R = params$q_R, N = params$N
   )
 }, mc.cores = CORES, mc.preschedule = FALSE)
-
 
 # Save the results
 file <- "Simulations/run_server_bkp.RData"
@@ -199,4 +198,15 @@ non_matching_rows <- sims_table %>%
   anti_join(tot_res_grouped, by = c("reps", "delta_b", "cpts"))
 
 # View the result
-print(non_matching_rows)
+# # Use mclapply to run simulations in parallel
+tot_res_second <- mclapply(seq_len(nrow(non_matching_rows)), function(i) {
+  print(paste0("Starting simulation ", i)) # Update progress
+  params <- sims_table[i, ]
+  run_one_scenario(
+    reps = params$reps, beta = params$beta, gamma = params$gamma,
+    delta_g = params$delta_g, delta_b = params$delta_b, cpts = params$cpts,
+    p_0I = params$p_0I, p_0R = params$p_0R, q_S = params$q_S,
+    q_I = params$q_I, q_R = params$q_R, N = params$N
+  )
+}, mc.cores = CORES, mc.preschedule = FALSE)
+
