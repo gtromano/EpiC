@@ -34,7 +34,7 @@ def GLR(tau_candidate, y_rw, likelihood, model):
             )
 
     # last one is the no-change cost
-    return cusum
+    return cusum, loss, log_likelihoods
 
 
 def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, first_iter=None, stop_at_first_change=False, verbose=False):
@@ -124,7 +124,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
     tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, T, T), dtype = tf.int32), axis =1)
     # tau_candidate = tf.expand_dims(tf.cast(tf.linspace(6, T - 5, T - 10), dtype = tf.int32), axis =1)
 
-    calQ = GLR(tau_candidate, y, likelihood, model)
+    calQ, loss, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
 
     index_hat = tf.math.argmax(calQ)
     tau_star  = tau_candidate[index_hat,:]
@@ -139,7 +139,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
         tau = []
         model.final_estimation(T-1)
               
-    return tau, model, calQ
+    return tau, model, calQ, loss, log_likelihoods
 
 
 if __name__ == "__main__":
