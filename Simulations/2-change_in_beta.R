@@ -186,7 +186,7 @@ tot_res_grouped <- tot_res |>
 non_matching_rows <- sims_table %>%
   anti_join(tot_res_grouped, by = c("reps", "N", "delta_b", "cpts"))
 
-runs_left <- 3
+runs_left <- 5
 
 while(nrow(non_matching_rows) != 0 && runs_left > 0) {
   
@@ -231,10 +231,22 @@ library(tidyverse)
 load(file)
 
 
-cp_25 <- tot_res |>
-  mutate(cp_est = unlist(cp_est)) |> filter(cpts == 75)
 
-ggplot(cp_25, aes(x = cp_est)) + 
+tot_res <- tot_res |>
+  mutate(cp_est = unlist(cp_est))
+
+
+ggplot(tot_res |> filter(cpts == 75),
+       aes(x = cp_est)) + 
   geom_histogram() + 
-  facet_grid(~ delta_b) + 
+  facet_grid(N ~ delta_b) + 
   theme_minimal()
+
+
+
+ggplot(tot_res |> filter(cpts == 25),
+       aes(x = cp_est, fill = cp_est > 0)) + 
+  geom_histogram() + 
+  facet_grid(N ~ delta_b) + 
+  theme_minimal()
+
