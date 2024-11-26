@@ -236,7 +236,9 @@ tot_res <- tot_res |>
   mutate(cp_est = unlist(cp_est),
          detected = if_else(cp_est > 0, "True", "False"))
 
-ggplot(tot_res |> filter(cpts == 75),
+
+
+ggplot(tot_res |> filter(cpts == 25),
        aes(x = cp_est, fill = detected)) + 
   geom_histogram() + 
   facet_grid(N + configuration ~ delta_b) + 
@@ -251,4 +253,26 @@ par(mfrow = c(5, 4))
 for(i in 1:nrow(weird_estimates)) {
   s <- weird_estimates[i, ]
   plot(s$cusum |> unlist())
+}
+
+
+zoom <- tot_res |> filter(N == 1e5, cpts == 75, delta_b == 0.01, configuration == "bT")
+
+par(mfrow = c(5, 4))
+for(i in 1:nrow(zoom)) {
+  # plotting both the cusum
+  s <- zoom[i, ]
+  plot(s$y_m |> unlist(), main = s$detected)
+}
+
+
+
+
+zoom <- tot_res |> filter(N == 1e6, cpts == 75, delta_b == 0.01, configuration == "bT_gF")
+
+par(mfrow = c(5, 4))
+for(i in 1:nrow(zoom)) {
+  # plotting both the cusum
+  s <- zoom[i, ]
+  plot(s$y_m|> unlist(), main = s$detected)
 }
