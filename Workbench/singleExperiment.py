@@ -46,20 +46,20 @@ plt.show()
 
   
 parameters_guidance = parameters_sim
-# parameters_guidance["gamma"] = False
+parameters_guidance["gamma"] = False
 parameters_guidance["p_0I"] = False
 parameters_guidance["q_I"] = False
 
 
-learning_rate = 0.01
-n_grad_steps = 2000
+learning_rate = 0.1
+n_grad_steps = 12000
 
 change, model, cusum, loss, log_likelihoods = epic_single_change(y_matrix,
                                                 N = N,
                                                 Model = SIR, 
                                                 parameter_guidance = parameters_guidance, 
                                                 thres = np.Inf,
-                                                likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate, beta_1 = 0.8), 
+                                                likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
 
 
@@ -67,28 +67,13 @@ plt.figure()
 plt.plot(cusum)
 plt.show()
 
-
-np.where(cusum < -10)
-
 plt.figure()
 plt.plot(np.stack([loss[i][124] for i in np.arange(0, 2000)]))
 plt.show()
 
-#46 for 0.01
 
 plt.close()
 
-boundaries = [400, 800, 1200, 1600]
-values = [0.05, 0.04, 0.03, 0.02, 0.01]
-learning_rate_fn = tf.keras.optimizers.schedules.PiecewiseConstantDecay(boundaries, values)
-
-change, model, cusum, loss, log_likelihoods = epic_single_change(y_matrix,
-                                        N = N,
-                                        Model = SIR, 
-                                        parameter_guidance = parameters_guidance, 
-                                        thres = np.Inf,
-                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate_fn), 
-                                        n_grad_steps = n_grad_steps))
 
 
 plt.figure()
@@ -99,21 +84,11 @@ plt.show()
 np.where(cusum < -2)
 
 plt.figure()
-plt.plot(np.stack([loss[i][25] for i in np.arange(0, 2000)]))
+plt.plot(np.stack([loss[i][25] for i in np.arange(0, 12000)]))
 plt.show()
 
 
 plt.close()
-
-np.quantile(cusum, q = .1)
-
-
-cusumExtended = np.append(np.array([0.0], dtype="float32"), np.array(cusum))
-D = cusumExtended[1:199] - (cusumExtended[0:198] + cusumExtended[2:200]) / 2
-any(abs(D) > 3) # big jumps in the cusum statistic, also covers the beginning
-
-plt.plot(D)
-plt.show()
 
 
 
@@ -140,7 +115,7 @@ loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
 																	SIR,
 																	parameters_guidance,
 																	starting_values,
-																	[124],
+																	[32],
 																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate),
                                           														n_grad_steps = n_grad_steps)
                                                                       )
@@ -149,6 +124,51 @@ loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
 plt.plot(np.stack(loss_history))
 
 plt.show()
+
+
+
+np.min(np.stack([loss_history[i][0] for i in np.arange(0, 12000)]))
+
+np.min(np.stack([loss_history[i][0] for i in np.arange(3000, 4000)]))
+np.min(np.stack([loss_history[i][0] for i in np.arange(8000, 9000)]))
+np.min(np.stack([loss_history[i][0] for i in np.arange(11000, 12000)]))
+
+
+plt.plot(np.exp(np.stack(param_history['beta'])[0:,0,0]), color = "orange")
+plt.plot(np.exp(np.stack(param_history['beta'])[0:,0,1]), color = "darkgreen")
+plt.plot(np.exp(np.stack(param_history['gamma'])[0:,0]), color = "red")
+plt.plot(np.exp(np.stack(param_history['q_I'])[0:,0]), color = "blue")
+plt.plot(np.exp(np.stack(param_history['p_0I'])[0:,0]), color = "purple")
+
+plt.show()
+
+
+plt.plot(np.stack([gradients_history['beta'][i][0][0] for i in np.arange(0, n_grad_steps)]), color = "orange")
+plt.plot(np.stack([gradients_history['beta'][i][0][1] for i in np.arange(0, n_grad_steps)]), color = "darkgreen")
+plt.plot(np.stack([gradients_history['gamma'][i][0] for i in np.arange(0, n_grad_steps)]), color = "red")
+plt.plot(np.stack([gradients_history['q_I'][i][0] for i in np.arange(0, n_grad_steps)]), color = "blue")
+plt.plot(np.stack([gradients_history['p_0I'][i][0] for i in np.arange(0, n_grad_steps)]), color = "purple")
+
+plt.show()
+
+
+
+
+
+### learning rate scheduler
+
+
+boundaries = [400, 800, 1200, 1600]
+values = [0.1, 0.05, 0.03, 0.02, 0.01]
+learning_rate_fn = tf.keras.optimizers.schedules.PiecewiseConstantDecay(boundaries, values)
+
+change, model, cusum, loss, log_likelihoods = epic_single_change(y_matrix,
+                                        N = N,
+                                        Model = SIR, 
+                                        parameter_guidance = parameters_guidance, 
+                                        thres = np.Inf,
+                                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate_fn), 
+                                        n_grad_steps = n_grad_steps))
 
 
 loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
@@ -166,15 +186,12 @@ plt.plot(np.stack(loss_history))
 
 plt.show()
 
-plt.plot(np.exp(np.stack(param_history['beta'])[0:,0,0]), color = "red")
-plt.plot(np.exp(np.stack(param_history)[0:,0,1]), color = "orange")
 
-#plt.plot(tf.math.sigmoid(np.stack(param_history)[0:,0,2]), color = "blue")
-plt.plot(np.exp(np.stack(param_history)[0:,0,2]), color = "purple")
+cusumExtended = np.append(np.array([0.0], dtype="float32"), np.array(cusum))
+D = cusumExtended[1:199] - (cusumExtended[0:198] + cusumExtended[2:200]) / 2
+any(abs(D) > 3) # big jumps in the cusum statistic, also covers the beginning
 
+plt.plot(D)
 plt.show()
 
-plt.plot(np.stack([gradients_history['beta'][i][0][0] for i in np.arange(0, 2000)]), color = "orange")
-plt.plot(np.stack([gradients_history['beta'][i][0][1] for i in np.arange(0, 2000)]), color = "darkgreen")
 
-plt.show()
