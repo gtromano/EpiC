@@ -126,9 +126,11 @@ class PAL(Likelihood):
         keys_for_gradient = model.change_par_keys + model.statio_par_keys
 
         # think about a way to normalize the likelihood
-        max_per_compartment = tf.cast(model.N, tf.float32)/tf.cast(tf.shape(y)[-1], tf.float32)
-        Time = tf.cast(tf.shape(y)[0], tf.float32)
-        normalizer = -Time*tf.cast(tf.shape(y)[-1], tf.float32)*tfp.distributions.Poisson(rate = max_per_compartment).log_prob(max_per_compartment)
+        # max_per_compartment = tf.cast(model.N, tf.float32)/tf.cast(tf.shape(y)[-1], tf.float32)
+        # Time = tf.cast(tf.shape(y)[0], tf.float32)
+        # normalizer = -Time*tf.cast(tf.shape(y)[-1], tf.float32)*tfp.distributions.Poisson(rate = max_per_compartment).log_prob(max_per_compartment)
+        
+        normalizer = -tf.reduce_sum(tfp.distributions.Poisson(rate = tf.where(y==0, 1e-5, y)).log_prob(y))
 
         with tf.GradientTape() as g:
             loss = -self.evaluate(model, y, cpts)/normalizer #/tf.cast(model.N, dtype = tf.float32)

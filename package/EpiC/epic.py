@@ -196,7 +196,7 @@ if __name__ == "__main__":
 	plt.show()
 
 	# TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model, cus = epic_single_change(Y_change, 
+	change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
 						N = pop_size, 
 						Model = SIR, 
 						parameter_guidance = parameters_guidance, 
