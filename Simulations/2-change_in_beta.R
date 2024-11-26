@@ -233,20 +233,22 @@ load(file)
 
 
 tot_res <- tot_res |>
-  mutate(cp_est = unlist(cp_est))
-
+  mutate(cp_est = unlist(cp_est),
+         detected = if_else(cp_est > 0, "True", "False"))
 
 ggplot(tot_res |> filter(cpts == 75),
-       aes(x = cp_est)) + 
+       aes(x = cp_est, fill = detected)) + 
   geom_histogram() + 
-  facet_grid(N ~ delta_b) + 
+  facet_grid(N + configuration ~ delta_b) + 
   theme_minimal()
 
 
 
-ggplot(tot_res |> filter(cpts == 25),
-       aes(x = cp_est, fill = cp_est > 0)) + 
-  geom_histogram() + 
-  facet_grid(N ~ delta_b) + 
-  theme_minimal()
 
+weird_estimates <- tot_res |> filter(cpts == 25, detected == "True")
+
+par(mfrow = c(5, 4))
+for(i in 1:nrow(weird_estimates)) {
+  s <- weird_estimates[i, ]
+  plot(s$cusum |> unlist())
+}
