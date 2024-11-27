@@ -40,9 +40,9 @@ X_change, Y_change = simulate(
     N = N)
 y_matrix = Y_change
 
-plt.figure()
-plt.plot(y_matrix[:,0,1])
-plt.show()
+# plt.figure()
+# plt.plot(y_matrix[:,0,1])
+# plt.show()
 
   
 parameters_guidance = parameters_sim
@@ -62,21 +62,6 @@ change0p1, model0p1, cusum0p1, loss0p1, log_likelihoods0p1 = epic_single_change(
                                                 thres = np.Inf,
                                                 likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
-loss = loss0p1
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(24000, 25000)])) for cp in np.arange(0, 200)]
-diffLoss0p1_25000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(9000, 10000)])) for cp in np.arange(0, 200)]
-diffLoss0p1_10000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(4000, 5000)])) for cp in np.arange(0, 200)]
-diffLoss0p1_5000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(2000, 3000)])) for cp in np.arange(0, 200)]
-diffLoss0p1_3000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(1000, 2000)])) for cp in np.arange(0, 200)]
-diffLoss0p1_2000 = minLoss[-1] - minLoss
 
 learning_rate = 0.05
 change0p05, model0p05, cusum0p05, loss0p05, log_likelihoods0p05 = epic_single_change(y_matrix,
@@ -86,21 +71,7 @@ change0p05, model0p05, cusum0p05, loss0p05, log_likelihoods0p05 = epic_single_ch
                                                 thres = np.Inf,
                                                 likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
-loss = loss0p05
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(24000, 25000)])) for cp in np.arange(0, 200)]
-diffLoss0p05_25000 = minLoss[-1] - minLoss
 
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(9000, 10000)])) for cp in np.arange(0, 200)]
-diffLoss0p05_10000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(4000, 5000)])) for cp in np.arange(0, 200)]
-diffLoss0p05_5000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(2000, 3000)])) for cp in np.arange(0, 200)]
-diffLoss0p05_3000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(1000, 2000)])) for cp in np.arange(0, 200)]
-diffLoss0p05_2000 = minLoss[-1] - minLoss
 
 learning_rate = 0.01
 change0p01, model0p01, cusum0p01, loss0p01, log_likelihoods0p01 = epic_single_change(y_matrix,
@@ -110,21 +81,6 @@ change0p01, model0p01, cusum0p01, loss0p01, log_likelihoods0p01 = epic_single_ch
                                                 thres = np.Inf,
                                                 likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
-loss = loss0p01
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(24000, 25000)])) for cp in np.arange(0, 200)]
-diffLoss0p01_25000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(9000, 10000)])) for cp in np.arange(0, 200)]
-diffLoss0p01_10000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(4000, 5000)])) for cp in np.arange(0, 200)]
-diffLoss0p01_5000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(2000, 3000)])) for cp in np.arange(0, 200)]
-diffLoss0p01_3000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(1000, 2000)])) for cp in np.arange(0, 200)]
-diffLoss0p01_2000 = minLoss[-1] - minLoss
 
 
 learning_rate = 0.03
@@ -135,21 +91,6 @@ change0p03, model0p03, cusum0p03, loss0p03, log_likelihoods0p03 = epic_single_ch
                                                 thres = np.Inf,
                                                 likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
-loss = loss0p01
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(24000, 25000)])) for cp in np.arange(0, 200)]
-diffLoss0p03_25000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(9000, 10000)])) for cp in np.arange(0, 200)]
-diffLoss0p03_10000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(4000, 5000)])) for cp in np.arange(0, 200)]
-diffLoss0p03_5000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(2000, 3000)])) for cp in np.arange(0, 200)]
-diffLoss0p03_3000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(1000, 2000)])) for cp in np.arange(0, 200)]
-diffLoss0p03_2000 = minLoss[-1] - minLoss
 
 
 learning_rate = 0.02
@@ -160,21 +101,6 @@ change0p02, model0p02, cusum0p02, loss0p02, log_likelihoods0p02 = epic_single_ch
                                                 thres = np.Inf,
                                                 likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                 n_grad_steps = n_grad_steps))
-loss = loss0p02
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(24000, 25000)])) for cp in np.arange(0, 200)]
-diffLoss0p02_25000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(9000, 10000)])) for cp in np.arange(0, 200)]
-diffLoss0p02_10000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(4000, 5000)])) for cp in np.arange(0, 200)]
-diffLoss0p02_5000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(2000, 3000)])) for cp in np.arange(0, 200)]
-diffLoss0p02_3000 = minLoss[-1] - minLoss
-
-minLoss = [np.min(np.stack([loss[i][cp] for i in np.arange(1000, 2000)])) for cp in np.arange(0, 200)]
-diffLoss0p02_2000 = minLoss[-1] - minLoss
 
 
 minLoss = np.zeros((5, 200))
@@ -398,15 +324,49 @@ starting_values = {
 	"beta"  : [1/np.e, 1/np.e],
 }
 
-loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
+learning_rate = 0.1
+
+loss_history0p1, param_history0p1, gradients_history0p1 = grad_optimisation(y_matrix,
 																	N,
 																	SIR,
 																	parameters_guidance,
 																	starting_values,
-																	[32],
+																	[199],
 																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate),
                                           														n_grad_steps = n_grad_steps)
                                                                       )
+
+
+
+learning_rate = 0.01
+
+loss_history0p01, param_history0p01, gradients_history0p01 = grad_optimisation(y_matrix,
+																	N,
+																	SIR,
+																	parameters_guidance,
+																	starting_values,
+																	[199],
+																	likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate),
+                                          														n_grad_steps = n_grad_steps)
+                                                                      )
+
+
+plt.plot(np.exp(np.stack(param_history0p1['beta'])[0:,0,0]), color = "orange")
+plt.plot(np.exp(np.stack(param_history0p1['beta'])[0:,0,1]), color = "darkgreen")
+plt.plot(np.exp(np.stack(param_history0p1['gamma'])[0:,0]), color = "red")
+plt.plot(np.exp(np.stack(param_history0p1['q_I'])[0:,0]), color = "blue")
+plt.plot(np.exp(np.stack(param_history0p1['p_0I'])[0:,0]), color = "purple")
+
+plt.plot(np.exp(np.stack(param_history0p01['beta'])[0:,0,0]), color = "orange")
+plt.plot(np.exp(np.stack(param_history0p01['beta'])[0:,0,1]), color = "darkgreen")
+plt.plot(np.exp(np.stack(param_history0p01['gamma'])[0:,0]), color = "red")
+plt.plot(np.exp(np.stack(param_history0p01['q_I'])[0:,0]), color = "blue")
+plt.plot(np.exp(np.stack(param_history0p01['p_0I'])[0:,0]), color = "purple")
+
+plt.show()
+
+
+
 
 
 plt.plot(np.stack(loss_history))
