@@ -149,22 +149,28 @@ class PAL(Likelihood):
         
         loss_history = []
 
-        # early_stop = False
-        # early_stop_counter = self.early_stop_counter
+
+        # early_stop = False         ###   STUFF FOR ADAPTIVE STOPPING CRITERION
+        # early_stop_counter = self.early_stop_counter ###   STUFF FOR ADAPTIVE STOPPING CRITERION
         iteration  = 0
-        # while ((iteration<self.n_grad_steps) and (early_stop==False)):
+        # while ((iteration<self.n_grad_steps) and (early_stop==False)): ###   STUFF FOR ADAPTIVE STOPPING CRITERION
         while (iteration<self.n_grad_steps):
                 
             loss, gradients = self.compute_gradient(model, y, cpts)
             loss_history.append(loss)
-            
+
+        ###     STUFF FOR STORING GLOBAL MINIMUM OVER TIME ###            
         #     parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
         #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
         #                                     for i in range(len(gradients))], axis = -1)
                         
         #     params_before = [model.params[key].copy() for key in keys_for_gradient]
             optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
-            
+        
+
+        ### ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ####
+        ###                         STUFF FOR ADAPTIVE STOPPING CRITERION (DEPRECATED?)                                             ####
+
         #     parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
         #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
         #                                     for i in range(len(gradients))], axis = -1)
@@ -188,6 +194,7 @@ class PAL(Likelihood):
                     
         #         if early_stop_counter==0:
         #             early_stop = True
+        ### ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ####
                     
             iteration = iteration + 1
 
