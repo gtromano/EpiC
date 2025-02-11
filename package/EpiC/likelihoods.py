@@ -147,8 +147,11 @@ class PAL(Likelihood):
         for key in keys_for_gradient:
             model.params[key] = tf.Variable(model.params[key])
         
+        all_steps_loss_history = []
         loss, gradients = self.compute_gradient(model, y, cpts)
         loss_history = tf.expand_dims(loss, axis =0)
+
+        all_steps_loss_history.append(loss)
         
         parameters_table_history = {key:tf.expand_dims(tf.identity(model.params[key]), axis = 0) for key in keys_for_gradient} 
 
@@ -158,6 +161,7 @@ class PAL(Likelihood):
             optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
             
             loss, gradients = self.compute_gradient(model, y, cpts)
+            all_steps_loss_history.append(loss)
                     
             iteration = iteration + 1
             
