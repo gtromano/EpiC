@@ -7,7 +7,7 @@ def GLR(tau_candidate, y_rw, likelihood, model):
 
     my_optim = likelihood()
 
-    loss = my_optim.optimise_params(model, y_rw, tau_candidate)
+    loss, params_history = my_optim.optimise_params(model, y_rw, tau_candidate)
 
     log_likelihoods = my_optim.evaluate(model, y_rw, tau_candidate)
   

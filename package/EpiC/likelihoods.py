@@ -147,58 +147,38 @@ class PAL(Likelihood):
         for key in keys_for_gradient:
             model.params[key] = tf.Variable(model.params[key])
         
-        loss_history = []
-
-
-        # early_stop = False         ###   STUFF FOR ADAPTIVE STOPPING CRITERION
-        # early_stop_counter = self.early_stop_counter ###   STUFF FOR ADAPTIVE STOPPING CRITERION
-        iteration  = 0
-        # while ((iteration<self.n_grad_steps) and (early_stop==False)): ###   STUFF FOR ADAPTIVE STOPPING CRITERION
-        while (iteration<self.n_grad_steps):
-                
-            loss, gradients = self.compute_gradient(model, y, cpts)
-            loss_history.append(loss)
-
-        ###     STUFF FOR STORING GLOBAL MINIMUM OVER TIME ###            
-        #     parameters_stacked_prev = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-        #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-        #                                     for i in range(len(gradients))], axis = -1)
-                        
-        #     params_before = [model.params[key].copy() for key in keys_for_gradient]
-            optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
+        loss, gradients = self.compute_gradient(model, y, cpts)
+        loss_history = tf.expand_dims(loss, axis =0)
         
+        parameters_table_history = {key:tf.expand_dims(tf.identity(model.params[key]), axis = 0) for key in keys_for_gradient} 
 
-        ### ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ####
-        ###                         STUFF FOR ADAPTIVE STOPPING CRITERION (DEPRECATED?)                                             ####
+        iteration  = 0
+        while (iteration<self.n_grad_steps):
 
-        #     parameters_stacked = tf.concat([model.params[keys_for_gradient[i]] if len(tf.shape(model.params[keys_for_gradient[i]]))>1 
-        #                                     else tf.expand_dims(model.params[keys_for_gradient[i]], axis = -1) 
-        #                                     for i in range(len(gradients))], axis = -1)
-        # #     parameters_L2_norm = tf.sqrt(tf.reduce_sum(tf.math.pow(parameters_stacked - parameters_stacked_prev, 2), axis = -1))
-        #     parameters_L1_norm = tf.reduce_sum(tf.math.abs(parameters_stacked - parameters_stacked_prev), axis = -1)
+            optimizer.apply_gradients(zip(gradients, [model.params[key] for key in keys_for_gradient]))
             
-        #     gradients_stacked = tf.concat([gradients[i] if len(tf.shape(gradients[i]))>1 else tf.expand_dims(gradients[i], axis = -1) for i in range(len(gradients))], axis = -1)
-        # #     gradients_L2_norm = tf.math.sqrt(tf.reduce_sum(tf.math.pow(gradients_stacked, 2), axis = -1))
-        #     gradients_L1_norm = tf.reduce_sum(tf.math.abs(gradients_stacked), axis = -1)
-            
-        #     if iteration>0:
-        #         is_gradient_low = tf.reduce_all(gradients_L1_norm<self.grad_threshold)
-        #         is_loss_stable  = tf.reduce_all(tf.math.abs(loss_history[iteration]-loss_history[iteration-1])<self.loss_threshold)
-        #         are_params_stable = tf.reduce_all(parameters_L1_norm<self.param_threshold)
-                
-        #         if (is_gradient_low and is_loss_stable and are_params_stable): 
-        #             early_stop_counter = early_stop_counter -1
-                    
-        #         else:
-        #             early_stop_counter = self.early_stop_counter
-                    
-        #         if early_stop_counter==0:
-        #             early_stop = True
-        ### ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ####
+            loss, gradients = self.compute_gradient(model, y, cpts)
                     
             iteration = iteration + 1
+            
+            if iteration%100==0:
+                
+                params_dict_copy = {key:tf.expand_dims(tf.identity(model.params[key]), axis = 0) for key in keys_for_gradient}
+                
+		# first dimension history, second dimension splits and third left-right
+                parameters_table_history = {key: tf.concat((parameters_table_history[key], params_dict_copy[key]), axis = 0) for key in keys_for_gradient}
+                
+                loss_history = tf.concat((loss_history, tf.expand_dims(loss, axis =0)), axis = 0)
+        
+        n_splits = tf.shape(loss_history)[-1]
+        index_best_lost = tf.math.argmin(loss_history, axis =0)
+        index_best_lost_nd = tf.stack((index_best_lost, tf.cast(tf.linspace(0, n_splits-1, n_splits), tf.int64)), axis = 1 )
+        
+        for key in keys_for_gradient:
+         
+            model.params[key] = tf.gather_nd(parameters_table_history[key], index_best_lost_nd) 
 
-        return loss_history
+        return loss_history, parameters_table_history
     
 
 if __name__ == "__main__":

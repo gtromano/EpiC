@@ -56,27 +56,31 @@ if __name__ == "__main__":
         "q_S"   : 0.0,
         "q_I"   : 0.1,
         "q_R"   : 0.0,
-        "gamma" : 0.2/1.5,  # both gamma and 
+        "gamma" : 0.25/1.5,  # both gamma and 
         "beta"  : True   # beta are changing, so both True
     }
 
     # this bit is just for the changing parameters that do not need to be estimated
     # since they're given for the simulation
     changing_params_sim = {
-        'beta'  : [0.2, 0.15]
+        'beta'  : [0.25, 0.15]
     }
 
     X_change, Y_change = simulate(
         Model = SIR,
         parameters_guidance = parameters_sim,
         change_param_values=changing_params_sim,
-        cpts=[25],
+        cpts=[50],
         T = 200,
-        N = 1000000)
+        N = 10000)
 
-#     plt.plot(X_change[:,0,0], color = "green")
-    plt.plot(X_change[:,0,1], color = "red")
-    plt.plot(Y_change[:,0,1], color = "red")    
+    plt.plot(X_change[:,0,0], color = "green", label = "S")
+    plt.plot(X_change[:,0,1], color = "red", label = "I")
+    plt.plot(X_change[:,0,2], color = "blue", label = "R") 
+    plt.xlabel("Time", fontsize=14)
+    plt.ylabel("Counts", fontsize=14)
+    plt.legend(fontsize=14) 
+#     plt.plot(Y_change[:,0,1], color = "red")  
 #     plt.plot(X_change[:,0,2], color = "blue")
     plt.show()
 
