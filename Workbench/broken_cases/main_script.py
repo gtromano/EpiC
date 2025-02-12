@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import re
+import time
 
 #filename = "./adam0.1_0.9/adam0.1_0.9__10_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_conf_bT_gF_.csv"
 
@@ -106,8 +107,10 @@ plt.show()
 # plt.show()
 
 
+tick = time.time()
 learning_rate = 0.05
-n_grad_steps = 25000
+n_grad_steps = 10000
+checkpoint = 50
 
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
                                           N = N,
@@ -115,11 +118,10 @@ change, model, cusum, loss, params_history, log_likelihoods = epic_single_change
                                           parameter_guidance = parameters_guidance, 
                                           thres = np.Inf, 
                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
-                                                                   n_grad_steps = n_grad_steps))
+                                                                   n_grad_steps = n_grad_steps, checkpoint = checkpoint))
   
-
-# print(cusum)
-# print(model.export_final_parameters())
+tock = time.time()
+print(tock-tick)
 
 plt.figure()
 plt.plot(cusum)

@@ -9,11 +9,13 @@ class Likelihood():
         pass
 
 class PAL(Likelihood):
-    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps = 3000) -> None:
+    def __init__(self, is_prevalence=True, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps = 3000, checkpoint = 50, verbose = False) -> None:
                 #  grad_threshold = 0.0001, param_threshold = 0.0001, loss_threshold = 0.0001, early_stop_counter = 200) -> None:
         super().__init__()
         self.optimizer = optimizer
         self.n_grad_steps = n_grad_steps
+        self.checkpoint = checkpoint
+        self.verbose = verbose
         if is_prevalence:
             self.evaluate = self.evaluate_prevalence
         else:
@@ -165,9 +167,10 @@ class PAL(Likelihood):
                     
             iteration = iteration + 1
             
-            if iteration%100==0:
+            if iteration % self.checkpoint==0:
 
-                print(iteration)
+                if self.verbose:
+                    print(iteration)
                 
                 params_dict_copy = {key:tf.expand_dims(tf.identity(model.params[key]), axis = 0) for key in keys_for_gradient}
                 
