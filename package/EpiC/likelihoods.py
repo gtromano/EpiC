@@ -166,6 +166,8 @@ class PAL(Likelihood):
             iteration = iteration + 1
             
             if iteration%100==0:
+
+                print(iteration)
                 
                 params_dict_copy = {key:tf.expand_dims(tf.identity(model.params[key]), axis = 0) for key in keys_for_gradient}
                 

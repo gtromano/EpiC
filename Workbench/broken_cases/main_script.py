@@ -106,38 +106,52 @@ plt.show()
 # plt.show()
 
 
-max_runs_left = 3
-learning_rate = 0.1
-n_grad_steps = 10000
-while max_runs_left >= 1:
-  print(max_runs_left)
-  # #  THIS IS THE MULTIPLE CHANGES IMPLEMENTATION
-  change, model, cusum, loss, log_likelihood = epic_single_change(y_matrix,
-                                          N =N,
+learning_rate = 0.05
+n_grad_steps = 25000
+
+change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
+                                          N = N,
                                           Model = SIR, 
                                           parameter_guidance = parameters_guidance, 
                                           thres = np.Inf, 
                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
-					n_grad_steps = n_grad_steps))
+                                                                   n_grad_steps = n_grad_steps))
   
-  if min(cusum) < -5:
-    print(min(cusum))
-    plt.plot(cusum)
-    plt.show()
-    n_grad_steps *= 2
-    #learning_rate /= 2
-    max_runs_left -= 1
-  else:
-    break
-
 
 # print(cusum)
 # print(model.export_final_parameters())
 
-
 plt.figure()
 plt.plot(cusum)
 plt.show()
+
+plt.figure()
+plt.plot(loss[:,171], color = "red")
+plt.plot(loss[:,100], color = "blue")
+plt.plot(loss[:,199], color = "green")
+plt.show()
+
+
+index = tf.math.argmin(loss, axis = 0)
+
+tf.exp(params_history["beta"][index[199], 199, :]).numpy()
+tf.exp(params_history["beta"][index[100], 100, :]).numpy()
+tf.exp(params_history["beta"][index[171], 171, :]).numpy()
+
+tf.exp(params_history["gamma"][index[199], 199]).numpy()
+tf.exp(params_history["gamma"][index[100], 100]).numpy()
+tf.exp(params_history["gamma"][index[171], 171]).numpy()
+
+tf.math.sigmoid(params_history["q_I"][index[199], 199]).numpy()
+tf.math.sigmoid(params_history["q_I"][index[100], 100]).numpy()
+tf.math.sigmoid(params_history["q_I"][index[171], 171]).numpy()
+
+tf.math.sigmoid(params_history["p_0I"][index[199], 199]).numpy()
+tf.math.sigmoid(params_history["p_0I"][index[100], 100]).numpy()
+tf.math.sigmoid(params_history["p_0I"][index[171], 171]).numpy()
+
+
+
 
 starting_values = { 
 	"p_0I" : 0.05,

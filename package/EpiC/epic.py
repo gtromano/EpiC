@@ -34,7 +34,7 @@ def GLR(tau_candidate, y_rw, likelihood, model):
             )
 
     # last one is the no-change cost
-    return cusum, loss, log_likelihoods
+    return cusum, loss, params_history, log_likelihoods
 
 
 def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, first_iter=None, stop_at_first_change=False, verbose=False):
@@ -73,11 +73,11 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        calQ = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+        cusum = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
 
-        index_hat = tf.math.argmax(calQ)
+        index_hat = tf.math.argmax(cusum)
         tau_star  = tau_candidate[index_hat,:]
-        Q         = calQ[index_hat]
+        Q         = cusum[index_hat]
 
         if verbose:
             print("Statistic:" , Q)
@@ -106,7 +106,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
             right_window = min(right_window + win_size, T)
         
 #    model.init_final_estimation()
-#    calQ = GLR([tau], y, likelihood, model)            
+#    cusum = GLR([tau], y, likelihood, model)            
     return tau, model
 
 
@@ -124,11 +124,11 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
     tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, T, T), dtype = tf.int32), axis =1)
     # tau_candidate = tf.expand_dims(tf.cast(tf.linspace(6, T - 5, T - 10), dtype = tf.int32), axis =1)
 
-    calQ, loss, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
+    cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
 
-    index_hat = tf.math.argmax(calQ)
+    index_hat = tf.math.argmax(cusum)
     tau_star  = tau_candidate[index_hat,:]
-    Q         = calQ[index_hat]
+    Q         = cusum[index_hat]
 
     if Q > thres:
         tau  = tau_star
@@ -139,7 +139,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
         tau = []
         model.final_estimation(T-1)
               
-    return tau, model, calQ, loss, log_likelihoods
+    return tau, model, cusum, loss, params_history, log_likelihoods
 
 
 if __name__ == "__main__":
