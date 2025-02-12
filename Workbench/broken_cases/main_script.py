@@ -109,12 +109,24 @@ plt.show()
 
 tick = time.time()
 learning_rate = 0.05
-n_grad_steps = 10000
+n_grad_steps = 5000
 checkpoint = 50
+
+alternative_inits = {
+    "beta": 0.3,
+    "gamma": 0.3,
+    "q_S": 0.1,
+    "q_I": 0.1,
+    "q_R": 0.1,
+    "q_SI": 0.1,
+    "q_IR": 0.1,
+    "p_0I": 1/100,
+    "p_0R": 1/100
+}
 
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
                                           N = N,
-                                          Model = SIR, 
+                                          Model = lambda *args, **kwargs: SIR(*args, **kwargs, optimisation_parameters_inits = alternative_inits), 
                                           parameter_guidance = parameters_guidance, 
                                           thres = np.Inf, 
                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
@@ -128,7 +140,7 @@ plt.plot(cusum)
 plt.show()
 
 plt.figure()
-plt.plot(loss[:,171], color = "red")
+plt.plot(loss[:,31], color = "red")
 plt.plot(loss[:,100], color = "blue")
 plt.plot(loss[:,199], color = "green")
 plt.show()
@@ -136,93 +148,26 @@ plt.show()
 
 index = tf.math.argmin(loss, axis = 0)
 
-tf.exp(params_history["beta"][index[199], 199, :]).numpy()
-tf.exp(params_history["beta"][index[100], 100, :]).numpy()
-tf.exp(params_history["beta"][index[171], 171, :]).numpy()
+print(tf.exp(params_history["beta"][index[199], 199, :]).numpy())
+print(tf.exp(params_history["beta"][index[100], 100, :]).numpy())
+print(tf.exp(params_history["beta"][index[31], 31, :]).numpy())
 
-tf.exp(params_history["gamma"][index[199], 199]).numpy()
-tf.exp(params_history["gamma"][index[100], 100]).numpy()
-tf.exp(params_history["gamma"][index[171], 171]).numpy()
+print(tf.exp(params_history["gamma"][index[199], 199]).numpy())
+print(tf.exp(params_history["gamma"][index[100], 100]).numpy())
+print(tf.exp(params_history["gamma"][index[31], 31]).numpy())
 
 tf.math.sigmoid(params_history["q_I"][index[199], 199]).numpy()
 tf.math.sigmoid(params_history["q_I"][index[100], 100]).numpy()
-tf.math.sigmoid(params_history["q_I"][index[171], 171]).numpy()
+tf.math.sigmoid(params_history["q_I"][index[31], 31]).numpy()
 
 tf.math.sigmoid(params_history["p_0I"][index[199], 199]).numpy()
 tf.math.sigmoid(params_history["p_0I"][index[100], 100]).numpy()
-tf.math.sigmoid(params_history["p_0I"][index[171], 171]).numpy()
+tf.math.sigmoid(params_history["p_0I"][index[31], 31]).numpy()
 
 
-
-
-starting_values = { 
-	"p_0I" : 0.05,
-	"q_I" : 0.05,
-	"beta"  : [1/np.e, 1/np.e],
-	"gamma" : 1/np.e
-}
-
-
-loss_history, param_history, gradients_history = grad_optimisation(y_matrix,
-									N,
-									SIR,
-									parameters_guidance,
-									starting_values,
-									[199],
-									# likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.SGD(learning_rate = 0.1), 
-				   					# 				     n_grad_steps = 3000))
-					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = 0.05), 
-				   									     n_grad_steps = 3000))
-
-
-plt.plot(np.stack(loss_history))
-
-plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,0]), color = "red")
-plt.plot(np.exp(np.stack(param_history["beta"])[0:,0,1]), color = "red")
-
-plt.plot(tf.exp(np.stack(param_history["gamma"])[0:,0]), color = "blue")
-plt.plot(tf.math.sigmoid(np.stack(param_history["q_I"])[0:,0]), color = "green")
-plt.plot(tf.math.sigmoid(np.stack(param_history["p_0I"])[0:,0]), color = "black")
-
-plt.plot(tf.stack(gradients_history["q_I"])[:,0], color = "darkgreen")
-
+plt.figure()
+plt.plot(tf.exp(params_history["beta"][:, 199, 0]).numpy(), color = "red")
+plt.plot(tf.exp(params_history["gamma"][:, 199]).numpy(), color = "orange")
+plt.plot(tf.math.sigmoid(params_history["q_I"][:, 199]).numpy(), color = "blue")
+plt.plot(tf.math.sigmoid(params_history["p_0I"][:, 199]).numpy(), color = "green")
 plt.show()
-
-""" grid_size = 20
-beta_array  = np.linspace(0.295, 0.305, grid_size)
-gamma_array = np.linspace(0.195, 0.205, grid_size)
-
-log_likelihood_nochange = np.zeros((grid_size, grid_size))
-for i in range(grid_size):
-	print(i)
-	for j in range(grid_size):
-
-		parameters_sim = {
-			"p_0I"  : 0.01,
-			"p_0R"  : 0.0,
-			"q_S"   : 0.0,
-			"q_I"   : 0.05,
-			"q_R"   : 0.0,
-			"gamma" : gamma_array[j],  # both gamma and 
-			"beta"  : True   # beta are changing, so both True
-		}
-
-		changing_params_sim = {
-			"beta"  : [beta_array[i], 0.3]
-		}
-
-		log_likelihood_nochange[i,j] = likelihood_fixed_param(y_matrix, N, SIR, 
-						   		 parameters_sim, changing_params_sim, 
-								 [199], 
-								 likelihood = lambda: PAL(n_grad_steps = 500), verbose=False)
-		
-
-beta_grid, gamma_grid = np.meshgrid(beta_array, gamma_array, indexing = "ij")
-
-fig, ax = plt.subplots(nrows=1, ncols =1, figsize=(10, 10))
-
-ax.contourf(beta_grid, gamma_grid, log_likelihood_nochange, levels=100)
-
-print(j)
-print(j)
-print(j) """

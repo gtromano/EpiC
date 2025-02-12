@@ -1,22 +1,9 @@
 ## Add a minimum segment length 
 (Low priority)
 
-### We need to rewrite the likelihood_computation test for q and p_0 and do it for the scenarios that are weird in the simulation study
-(Florian and Gaetano)
-
-###  the user should have the option to choose the starting values, maybe some sensible default choices are:
-(Low priority)
-
-p_0^R = 0
-p_0^I = 0.05
-q_S, q_I, q_R = 0.1
-beta = 0.1
-gamma = 0.1
-
--   Might need a simulation study with random initialization that show that everything stay the same
 
 ### Reconsider the Adam optimisers parameter defaults
 (Check other tests - Florian and Gaetano)
 
 ### Perhaps find a better way to avoid specifying is_incidence=False two times in prevalence models. 
-(Medium priority)
+(Low priority)

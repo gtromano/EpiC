@@ -169,8 +169,25 @@ class SIR(CompartmentalModel):
 
     '''
 
-    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True) -> None:
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True, optimisation_parameters_inits = None) -> None:
         super().__init__(parameters_guidance, N, change_param_values, is_prevalence)
+        
+        # Default values for optimisation parameters
+        if optimisation_parameters_inits is None:
+            optimisation_parameters_inits = {
+                "beta": 1.0/np.exp(1),
+                "gamma": 1.0/np.exp(1),
+                "q_S": 0.1,
+                "q_I": 0.1,
+                "q_R": 0.1,
+                "q_SI": 0.1,
+                "q_IR": 0.1,
+                "p_0I": 1/100,
+                "p_0R": 1/100
+            }
+        
+        self.optimisation_parameters_inits = optimisation_parameters_inits
+        
         self.__known_params_init()
         if change_param_values is not None:
             # here we are in the simulation case
@@ -210,23 +227,22 @@ class SIR(CompartmentalModel):
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
                 # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
-                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
+                self.params[key] = tf.math.log(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype=tf.float32))
             else:
                 raise KeyError("Some parameters are not allowed in SIR.")
         
         # sampling the stationary parameters
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma":
-                self.params[key] = -tf.ones((1), dtype = tf.float32)
+                self.params[key] =  tf.math.log(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
                 
-            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
-                self.params[key] = logit(tf.convert_to_tensor([0.1], dtype = tf.float32))
-
-            elif key == "p_0I" or key == "p_0R":
-                self.params[key] =  logit(tf.convert_to_tensor([1/100], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR" or key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
                 
             else:
                 raise KeyError("Some parameters are not allowed in SIR.")
+
+
 
     def import_parameters(self, parameters_initialization):
 
@@ -327,8 +343,29 @@ class SEIR(CompartmentalModel):
 
     '''
 
-    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True) -> None:
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True, optimisation_parameters_inits = None) -> None:
         super().__init__(parameters_guidance, N, change_param_values, is_prevalence)
+        
+        # Default values for optimisation parameters
+        if optimisation_parameters_inits is None:
+            optimisation_parameters_inits = {
+                "beta": 1.0/np.exp(1),
+                "rho": 1.0/np.exp(1),
+                "gamma": 1.0/np.exp(1),
+                "q_S": 0.1,
+                "q_E": 0.1,
+                "q_I": 0.1,
+                "q_R": 0.1,
+                "q_SE": 0.1,
+                "q_EI": 0.1,
+                "q_IR": 0.1,
+                "p_0E": 1/100,
+                "p_0I": 1/100,
+                "p_0R": 1/100
+            }
+        
+        self.optimisation_parameters_inits = optimisation_parameters_inits
+        
         self.__known_params_init()
         if change_param_values is not None:
             # here we are in the simulation case
@@ -369,21 +406,19 @@ class SEIR(CompartmentalModel):
                 # sample is drawn from a normal since it's on an unconstrained (log) scale
                 # 2 is for the pre-change and post-change param
                 # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
-                self.params[key] = -tf.ones((1,2), dtype = tf.float32)
+                self.params[key] = tf.math.log(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype=tf.float32))
             else:
                 raise KeyError("Some parameters are not allowed in SIR.")
         
         # sampling the stationary parameters
         for key in self.statio_par_keys:
             if key == "beta" or key == "gamma" or key == "rho":
-                self.params[key] = -tf.ones((1), dtype = tf.float32)
+                self.params[key] =  tf.math.log(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
                 
             elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
-                  or key == "q_SE" or key == "q_EI" or key == "q_IR"):
-                self.params[key] = logit(tf.convert_to_tensor([0.1], dtype = tf.float32))
-
-            elif key == "p_0E" or key == "p_0I" or key == "p_0R":
-                self.params[key] =  logit(tf.convert_to_tensor([1/100], dtype = tf.float32))
+                  or key == "q_SE" or key == "q_EI" or key == "q_IR" 
+                  or key == "p_0E" or key == "p_0I" or key == "p_0R"):
+                self.params[key] = logit(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
                 
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
