@@ -82,16 +82,17 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
          gamma = FALSE, beta = TRUE),
     thres = thresholds["bT_gF_qIF"],
     learning_rate = 0.015,
-    n_grad_steps = 3000
+    n_grad_steps = 5000
   ) |> list()
   
-  # bT_gF_pIF_qIF <- run_single_change(
-  #   list(p_0I = FALSE, p_0R = p_0R,
-  #        q_S = q_S, q_I = FALSE, q_R = q_R,
-  #        gamma = FALSE, beta = TRUE),
-  #   learning_rate = 0.02,
-  #   n_grad_steps = 3000
-  # ) |> list()
+  bT_gF_pIF_qIF <- run_single_change(
+    list(p_0I = FALSE, p_0R = p_0R,
+         q_S = q_S, q_I = FALSE, q_R = q_R,
+         gamma = FALSE, beta = TRUE),
+    thres = thresholds["bT_gF_pIF_qIF"],     
+    learning_rate = 0.05,
+    n_grad_steps = 8000
+  ) |> list()
   
   # Store the results in a tibble
   out <- tibble(
@@ -117,10 +118,18 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
     y_m = map(y, \(.x) convert_data_to_R(.x)),
     cusum = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[3]]$numpy()),
     cp_est = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[1]]),
-    est_model_p = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[2]]$export_final_parameters())
+    est_model_p = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[2]]$export_final_parameters()),
+    loss_history = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[4]]$numpy()),
+    param_history = output |> map_if(\(o) is.null(o$error), \(o) o[[1]][[5]]) |> map(\(p) p[[1]]$numpy())
   ) |> select(-y, -output)
   
-  out_formatted
+  bT = NULL
+  bT_gF = NULL
+  bT_gF_qIF = NULL
+  bT_gF_pIF_qIF = NULL
+  out <- tibble()
+
+  return(out_formatted)
 }
 
 
@@ -172,7 +181,7 @@ save(tot_res, file = file)
 # Combine results and filter out any failed runs
 tot_res <- tot_res |> list_rbind() |> filter(!is.na(reps))
 
-file <- "Simulations/run_2_betachange_server.RData"
+file <- "Simulations/run_3_betachange_server.RData"
 save(tot_res, file = file)
 
 
