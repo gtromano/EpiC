@@ -3,9 +3,25 @@ import numpy as np
 import re
 import time
 
-#filename = "./adam0.1_0.9/adam0.1_0.9__10_beta_0.2_gamma_0.2_qI_0.1_p0I_0.01_conf_bT_gF_.csv"
+# # this one seems to be converging to a wrong mode
+# # not fixed yet! 
+# filename = "Workbench/broken_cases/adam0.05_0.9/_10_beta_0.1_gamma_0.0666666666666667_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
 
-filename = "Workbench/broken_cases/adam0.1_0.9/_3_beta_0.2_gamma_0.1_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
+
+# # this one converges in about 8k, but then reaches wrong mode with LR 0.05. Lowering the learning rate to 0.01 solves the large
+# # spikes issue, however introduces a low spike case (less bad)
+# filename = "Workbench/broken_cases/adam0.05_0.9/_3_beta_0.2_gamma_0.133333333333333_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
+
+
+# # this one converges in about 5k, but then reaches wrong mode with LR 0.05.
+# # Lowering the learning rate to 0.01 does not solves the issue 
+# # # not fixed yet!
+# filename = "Workbench/broken_cases/adam0.05_0.9/_9_beta_0.2_gamma_0.1_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
+
+# this one I believe is a statistical false positive, as no matter increasing the learning rate or the iterations it won't change
+# If you look at the data, it seems like the beta parameter blew up slightly around time 19, giving a weird peak.
+# also the cusum is around 12. 
+filename = "Workbench/broken_cases/adam0.01_0.9/_3_beta_0.3_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_.csv"
 
 
 #### TUNING #####
@@ -109,12 +125,12 @@ plt.show()
 
 tick = time.time()
 learning_rate = 0.05
-n_grad_steps = 5000
+n_grad_steps = 25000
 checkpoint = 50
 
 alternative_inits = {
-    "beta": 0.3,
-    "gamma": 0.3,
+    "beta": 1.0/np.exp(1),
+    "gamma": 1.0/np.exp(1),
     "q_S": 0.1,
     "q_I": 0.1,
     "q_R": 0.1,
