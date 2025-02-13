@@ -1,5 +1,5 @@
 
 
-filename = "Workbench/broken_cases/adam0.1_0.9/_3_beta_0.2_gamma_0.1_qI_0.1_p0I_0.01_N_1e+07_conf_bT_gF_pIF_qIF_.csv"
-Cusum blown up to 2000, no negative values
+/Workbench/broken_cases/adam0.01_0.9/_3_beta_0.3_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_.csv
+This one seems to be a genuine false positive... If you look at the data, it seems like the beta parameter blew up slightly around time 19, giving a weird peak. 
 

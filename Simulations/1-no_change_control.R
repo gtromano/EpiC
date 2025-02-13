@@ -236,6 +236,21 @@ edited <- tot_res |> mutate(
 )
 
 
+
+### saving thresholds for runs
+
+thresholds <- edited |> 
+  filter(q_I == 0.1, p_0I == 0.01, N == 1e6) |>
+  group_by(configuration) |>
+  summarise(tresh = quantile(max_cusum, probs = .99)) |> deframe()
+
+save(thresholds, file = "Simulations/tresholds.RData")
+
+
+# ~~~~~~~~~~~~~~~~~~~~~~~ #
+#      EXPLORATION        #
+# ~~~~~~~~~~~~~~~~~~~~~~~ #
+
 edited |>
   group_by(beta, gamma, q_vec, p_0vec, N, configuration) |>
   summarise(
@@ -291,7 +306,6 @@ ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col 
 zoom <- edited |> filter(
   max_cusum > 10) |>
   arrange(max_cusum)
-View(zoom)
 
 l = 1
 u <- nrow(zoom)
@@ -303,48 +317,29 @@ for (i in l:u) {
 }
 
 
-# save the zoomed cases to a csv file
-z <- zoom[35, ]
-write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.1_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+# save the zoomed cases to a separate r file
+to_save <- zoom[c(45, 39, 38, 31, 26, 12, 10), ]
 
-# create a ggplot of the zoomed case in z, plot the cusum statistics
-ggplot(z, aes(y = cusum[[1]], x = configuration)) + 
- geom_line() +
- title("Zoomed Case") +
- theme_minimal()
-
-
-
-### plot of all cusums
-
-zoom <- edited |> group_by(beta, gamma, q_vec, p_0vec, N, configuration) |>
-  arrange(max_cusum)
-
-l = 1
-u <- nrow(zoom)
-
-par(mfrow=c(4, 4))
-for (i in l:u) {
-  zoom[i, ]$cusum[[1]] |> plot(main = paste(i, "-", zoom[i, ]$configuration))
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.05_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
 }
-par(mfrow=c(1, 1))
-
-z <- zoom[1234, ]$cusum[[1]]
-z <- c(0, z, 0)
-plot(z)
-
-n <- length(z)
-aa <- abs(z[2:(n-1)] - (z[1:(n-2)] + z[3:n])/2)
-
-aa |> plot()
-abline(h = 3 *  quantile(aa, probs = .75))
 
 
-### saving thresholds for runs
+library(plotly)
 
-thresholds <- edited |> 
-  filter(q_I == 0.1, p_0I == 0.01, N == 1e6) |>
-  group_by(configuration) |>
-  summarise(tresh = quantile(max_cusum, probs = .99)) |> deframe()
+i <- 1
 
-save(thresholds, file = "Simulations/tresholds.RData")
+with(to_save[i, ], {
+  ggplot() + geom_point(aes(x = seq_along(y_m[[1]]), y = y_m[[1]]))
+}) |> ggplotly()
+
+with(to_save[i, ], {
+  ggplot() + geom_point(aes(x = seq_along(cusum[[1]]), y = cusum[[1]]))
+}) |> ggplotly()
+
+with(to_save[i, ], {
+  print(dim(loss_history[[1]]))
+  ggplot() + geom_point(aes(x = seq_along(loss_history[[1]][, 33]), y = loss_history[[1]][, 33]))
+}) |> ggplotly()
