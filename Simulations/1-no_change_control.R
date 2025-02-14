@@ -331,15 +331,39 @@ library(plotly)
 
 i <- 1
 
-with(to_save[i, ], {
-  ggplot() + geom_point(aes(x = seq_along(y_m[[1]]), y = y_m[[1]]))
+
+p1 <- with(to_save[i, ], {
+  ggplot(data.frame(x = seq_along(y_m[[1]]), y = y_m[[1]])) +
+    geom_point(aes(x = x, y = y)) +
+    ggtitle("Plot 1: y_m")
 }) |> ggplotly()
 
-with(to_save[i, ], {
-  ggplot() + geom_point(aes(x = seq_along(cusum[[1]]), y = cusum[[1]]))
+p2 <- with(to_save[i, ], {
+  ggplot(data.frame(x = seq_along(cusum[[1]]), y = cusum[[1]])) +
+    geom_point(aes(x = x, y = y)) +
+    ggtitle("Plot 2: cusum")
 }) |> ggplotly()
 
-with(to_save[i, ], {
-  print(dim(loss_history[[1]]))
-  ggplot() + geom_point(aes(x = seq_along(loss_history[[1]][, 33]), y = loss_history[[1]][, 33]))
+p3 <- with(to_save[i, ], {
+  print(dim(loss_history[[1]]))  # Debugging
+  
+  # Create a dataframe with losses from columns 35, 1, and 200
+  loss_df <- data.frame(
+    x = seq_along(loss_history[[1]][, 1]),  # Common x-axis
+    loss_35 = loss_history[[1]][, 35],
+    loss_1 = loss_history[[1]][, 1],
+    loss_200 = loss_history[[1]][, 200]
+  )
+  
+  # Convert to long format for ggplot
+  loss_long <- tidyr::pivot_longer(loss_df, cols = c(loss_35, loss_1, loss_200),
+                                   names_to = "Loss_Type", values_to = "Loss_Value")
+  
+  ggplot(loss_long, aes(x = x, y = Loss_Value, color = Loss_Type)) +
+    geom_point() +
+    ggtitle("Plot 3: Loss History for Splits 35, 1, and 200")
 }) |> ggplotly()
+
+# Arrange interactively using subplot
+subplot(p1, p2, p3, nrows = 3, shareX = FALSE)
+

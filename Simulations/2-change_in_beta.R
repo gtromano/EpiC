@@ -108,8 +108,8 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
     y = list(my_data),
     bT = bT,
     bT_gF = bT_gF,
-    bT_gF_qIF = bT_gF_qIF#,
-    #bT_gF_pIF_qIF = bT_gF_pIF_qIF
+    bT_gF_qIF = bT_gF_qIF,
+    bT_gF_pIF_qIF = bT_gF_pIF_qIF
   ) |> 
     pivot_longer(names_to = "configuration", values_to = "output", -c(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N, cpts, delta_b, delta_g, y))
   
@@ -237,6 +237,9 @@ while(nrow(non_matching_rows) != 0 && runs_left > 0) {
 
 
 library(tidyverse)
+library(plotly)
+library(gridExtra)
+
 load(file)
 
 
@@ -247,7 +250,7 @@ tot_res <- tot_res |>
 
 
 
-ggplot(tot_res |> filter(cpts == 25),
+ggplot(tot_res |> filter(cpts == 75),
        aes(x = cp_est, fill = detected)) + 
   geom_histogram() + 
   facet_grid(N + configuration ~ delta_b) + 
@@ -256,32 +259,61 @@ ggplot(tot_res |> filter(cpts == 25),
 
 
 
-weird_estimates <- tot_res |> filter(cpts == 25, detected == "True")
-
 par(mfrow = c(5, 4))
+
+weird_estimates <- tot_res |> filter(cpts == 25, detected == "True", cp_est > 50)
+
 for(i in 1:nrow(weird_estimates)) {
   s <- weird_estimates[i, ]
-  plot(s$cusum |> unlist())
+  plot(s$cusum |> unlist(), main = "real cpt = 25", type = "l")
+  abline(v = which.max(s$cusum |> unlist()))
 }
 
+weird_estimates <- tot_res |> filter(cpts == 75, detected == "True", cp_est < 50)
 
-zoom <- tot_res |> filter(N == 1e5, cpts == 75, delta_b == 0.01, configuration == "bT")
-
-par(mfrow = c(5, 4))
-for(i in 1:nrow(zoom)) {
-  # plotting both the cusum
-  s <- zoom[i, ]
-  plot(s$y_m |> unlist(), main = s$detected)
+for(i in 1:nrow(weird_estimates)) {
+  s <- weird_estimates[i, ]
+  plot(s$cusum |> unlist(), main = "real cpt = 75", type = "l")
+  abline(v = which.max(s$cusum |> unlist()))
 }
 
+library(ggplot2)
+library(plotly)
+library(tidyr)
 
+i <- 3
 
+p1 <- with(weird_estimates[i, ], {
+  ggplot(data.frame(x = seq_along(y_m[[1]]), y = y_m[[1]])) +
+    geom_point(aes(x = x, y = y)) +
+    ggtitle("Plot 1: y_m")
+}) |> ggplotly()
 
-zoom <- tot_res |> filter(N == 1e6, cpts == 75, delta_b == 0.01, configuration == "bT_gF")
+p2 <- with(weird_estimates[i, ], {
+  ggplot(data.frame(x = seq_along(cusum[[1]]), y = cusum[[1]])) +
+    geom_point(aes(x = x, y = y)) +
+    ggtitle("Plot 2: cusum")
+}) |> ggplotly()
 
-par(mfrow = c(5, 4))
-for(i in 1:nrow(zoom)) {
-  # plotting both the cusum
-  s <- zoom[i, ]
-  plot(s$y_m|> unlist(), main = s$detected)
-}
+p3 <- with(weird_estimates[i, ], {
+  print(dim(loss_history[[1]]))  # Debugging
+  
+  # Create a dataframe with losses from columns 35, 1, and 200
+  loss_df <- data.frame(
+    x = seq_along(loss_history[[1]][, 1]),  # Common x-axis
+    loss_35 = loss_history[[1]][, 35],
+    loss_1 = loss_history[[1]][, 1],
+    loss_200 = loss_history[[1]][, 200]
+  )
+  
+  # Convert to long format for ggplot
+  loss_long <- tidyr::pivot_longer(loss_df, cols = c(loss_35, loss_1, loss_200),
+                                   names_to = "Loss_Type", values_to = "Loss_Value")
+  
+  ggplot(loss_long, aes(x = x, y = Loss_Value, color = Loss_Type)) +
+    geom_point() +
+    ggtitle("Plot 3: Loss History for Splits 35, 1, and 200")
+}) |> ggplotly()
+
+# Arrange interactively using subplot
+subplot(p1, p2, p3, nrows = 3, shareX = FALSE)
