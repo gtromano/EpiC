@@ -53,7 +53,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = gamma, beta = TRUE),
     learning_rate = 0.01,
-    n_grad_steps = 1500
+    n_grad_steps = 2000
   ) |> list()
   
   bT_gF <- run_single_change(
@@ -61,7 +61,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = q_I, q_R = q_R,
          gamma = FALSE, beta = TRUE),
     learning_rate = 0.01,
-    n_grad_steps = 2000
+    n_grad_steps = 3000
   ) |> list()
   
   bT_gF_qIF <- run_single_change(
@@ -69,7 +69,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE),
     learning_rate = 0.015,
-    n_grad_steps = 5000
+    n_grad_steps = 8000
   ) |> list()
   
   bT_gF_pIF_qIF <- run_single_change(
@@ -77,7 +77,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
          q_S = q_S, q_I = FALSE, q_R = q_R,
          gamma = FALSE, beta = TRUE),
     learning_rate = 0.05,
-    n_grad_steps = 8000
+    n_grad_steps = 10000
   ) |> list()
   
   # Store the results in a tibble

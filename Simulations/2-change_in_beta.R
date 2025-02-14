@@ -64,7 +64,7 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
          gamma = gamma, beta = TRUE),
     thres = thresholds["bT"],
     learning_rate = 0.01,
-    n_grad_steps = 1500
+    n_grad_steps = 2000
   ) |> list()
   
   bT_gF <- run_single_change(
@@ -73,7 +73,7 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
          gamma = FALSE, beta = TRUE),
     thres = thresholds["bT_gF"],
     learning_rate = 0.01,
-    n_grad_steps = 2000
+    n_grad_steps = 3000
   ) |> list()
   
   bT_gF_qIF <- run_single_change(
@@ -82,7 +82,7 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
          gamma = FALSE, beta = TRUE),
     thres = thresholds["bT_gF_qIF"],
     learning_rate = 0.015,
-    n_grad_steps = 5000
+    n_grad_steps = 8000
   ) |> list()
   
   bT_gF_pIF_qIF <- run_single_change(
@@ -91,7 +91,7 @@ run_one_scenario <- function(reps, beta, gamma, delta_b, delta_g, cpts, p_0I, p_
          gamma = FALSE, beta = TRUE),
     thres = thresholds["bT_gF_pIF_qIF"],     
     learning_rate = 0.05,
-    n_grad_steps = 8000
+    n_grad_steps = 10000
   ) |> list()
   
   # Store the results in a tibble
