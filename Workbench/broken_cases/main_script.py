@@ -106,30 +106,15 @@ y_matrix = convert_infected_to_matrix(y)
 plt.plot(y_matrix[:,0,1])
 plt.show()
 
-# # Define a custom learning rate schedule
-# initial_lr = 0.01
-# lr_schedule = tf.keras.optimizers.schedules.ExponentialDecay(
-# initial_learning_rate=initial_lr,
-# decay_steps=500,  # Number of steps after which decay occurs
-# decay_rate=0.8,   # Decay factor
-# staircase=True     # If True, decays in discrete intervals
-# )
-# # Generate data for plotting
-# steps = np.arange(0, 2000, 1)  # Training steps for learning rate
-
-# # Evaluate learning rate schedule
-# learning_rates = [lr_schedule(step).numpy() for step in steps]
-# plt.plot(steps, learning_rates)
-# plt.show()
 
 
 tick = time.time()
-learning_rate = 0.05
-n_grad_steps = 25000
-checkpoint = 50
+learning_rate = 0.01
+n_grad_steps = 1000
+checkpoint = 1
 
 alternative_inits = {
-    "beta": 1.0/np.exp(1),
+    "beta": tf.exp(params_history["beta"][index[0], 0, 1]).numpy(),
     "gamma": 1.0/np.exp(1),
     "q_S": 0.1,
     "q_I": 0.1,
@@ -156,8 +141,8 @@ plt.plot(cusum)
 plt.show()
 
 plt.figure()
-plt.plot(loss[:,31], color = "red")
-plt.plot(loss[:,100], color = "blue")
+plt.plot(loss[:,10], color = "red")
+plt.plot(loss[:,0], color = "blue")
 plt.plot(loss[:,199], color = "green")
 plt.show()
 
@@ -165,8 +150,11 @@ plt.show()
 index = tf.math.argmin(loss, axis = 0)
 
 print(tf.exp(params_history["beta"][index[199], 199, :]).numpy())
-print(tf.exp(params_history["beta"][index[100], 100, :]).numpy())
-print(tf.exp(params_history["beta"][index[31], 31, :]).numpy())
+print(tf.exp(params_history["beta"][index[10], 10, :]).numpy())
+print(tf.exp(params_history["beta"][index[0], 0, :]).numpy())
+
+
+
 
 print(tf.exp(params_history["gamma"][index[199], 199]).numpy())
 print(tf.exp(params_history["gamma"][index[100], 100]).numpy())
@@ -187,3 +175,22 @@ plt.plot(tf.exp(params_history["gamma"][:, 199]).numpy(), color = "orange")
 plt.plot(tf.math.sigmoid(params_history["q_I"][:, 199]).numpy(), color = "blue")
 plt.plot(tf.math.sigmoid(params_history["p_0I"][:, 199]).numpy(), color = "green")
 plt.show()
+
+
+### OLD
+
+# # Define a custom learning rate schedule
+# initial_lr = 0.01
+# lr_schedule = tf.keras.optimizers.schedules.ExponentialDecay(
+# initial_learning_rate=initial_lr,
+# decay_steps=500,  # Number of steps after which decay occurs
+# decay_rate=0.8,   # Decay factor
+# staircase=True     # If True, decays in discrete intervals
+# )
+# # Generate data for plotting
+# steps = np.arange(0, 2000, 1)  # Training steps for learning rate
+
+# # Evaluate learning rate schedule
+# learning_rates = [lr_schedule(step).numpy() for step in steps]
+# plt.plot(steps, learning_rates)
+# plt.show()

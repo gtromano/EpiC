@@ -367,3 +367,127 @@ p3 <- with(to_save[i, ], {
 # Arrange interactively using subplot
 subplot(p1, p2, p3, nrows = 3, shareX = FALSE)
 
+
+zoom <- edited |> filter(
+  configuration == "bT")
+
+zoom <- zoom |> mutate(diffCusum = map(cusum, diff))
+zoom <- zoom |> mutate(maxDiffCusum = map_dbl(diffCusum, max))
+
+zoom <- zoom |> arrange(maxDiffCusum)
+par(mfrow = c(1, 1))
+plot(zoom$cusum[[440]])
+
+zoom <- zoom |> mutate(cp = map_dbl(cusum, which.max))
+hist(zoom$cp, breaks = 40)
+plot(zoom$cp, zoom$max_cusum)
+plot(ecdf(zoom$max_cusum))
+quantile(zoom$max_cusum, 0.99)
+
+max(abs(zoom$beta_est - zoom$beta))
+## all good, threshold around 10
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF")
+
+zoom <- zoom |> mutate(diffCusum = map(cusum, diff))
+zoom <- zoom |> mutate(maxDiffCusum = map_dbl(diffCusum, max))
+
+zoom <- zoom |> arrange(maxDiffCusum)
+par(mfrow = c(1, 1))
+plot(zoom$cusum[[445]])
+
+zoom <- zoom |> mutate(cp = map_dbl(cusum, which.max))
+hist(zoom$cp, breaks = 40)
+plot(zoom$cp, zoom$max_cusum)
+plot(ecdf(zoom$max_cusum))
+quantile(zoom$max_cusum, 0.99)
+
+max(abs(zoom$beta_est - zoom$beta))
+max(abs(zoom$gamma_est - zoom$gamma))
+
+zoom <- zoom |> arrange(abs(beta_est - beta))
+i <- 447
+plot(zoom$cusum[[i]])
+zoom$beta_est[i]
+zoom$gamma_est[i]
+# some missestimates, but mostly beta / gamma well estimated, i.e. non-identifiability issues
+
+## all in all, all good, threshold around 10
+
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF")
+
+zoom <- zoom |> mutate(diffCusum = map(cusum, diff))
+zoom <- zoom |> mutate(maxDiffCusum = map_dbl(diffCusum, max))
+
+zoom <- zoom |> arrange(maxDiffCusum)
+par(mfrow = c(1, 1))
+plot(zoom$cusum[[447]])
+
+zoom <- zoom |> mutate(cp = map_dbl(cusum, which.max))
+hist(zoom$cp, breaks = 40)
+plot(zoom$cp, zoom$max_cusum)
+plot(ecdf(zoom$max_cusum))
+quantile(zoom$max_cusum, 0.99)
+
+max(abs(zoom$beta_est - zoom$beta))
+max(abs(zoom$gamma_est - zoom$gamma))
+max(abs(zoom$qI_est - zoom$q_I))
+
+zoom <- zoom |> arrange(abs(qI_est - q_I))
+i <- 447
+plot(zoom$cusum[[i]])
+zoom$beta_est[i]
+zoom$gamma_est[i]
+zoom$qI_est[i]
+# some missestimates, but mostly beta / gamma well estimated, i.e. non-identifiability issues
+
+zoom <- zoom |> arrange(max_cusum)
+i <- 445
+plot(zoom$cusum[[i]])
+
+## all in all, all good, threshold around 10
+
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF")
+
+zoom <- zoom |> mutate(diffCusum = map(cusum, diff))
+zoom <- zoom |> mutate(maxDiffCusum = map_dbl(diffCusum, max))
+
+zoom <- zoom |> arrange(maxDiffCusum)
+par(mfrow = c(1, 1))
+plot(zoom$cusum[[450]])
+
+zoom <- zoom |> mutate(cp = map_dbl(cusum, which.max))
+hist(zoom$cp, breaks = 40)
+plot(zoom$cp, zoom$max_cusum)
+plot(ecdf(zoom$max_cusum))
+quantile(zoom$max_cusum, 0.99)
+sum(zoom$max_cusum > 20)
+
+max(abs(zoom$beta_est - zoom$beta))
+max(abs(zoom$gamma_est - zoom$gamma))
+max(abs(zoom$qI_est - zoom$q_I))
+max(abs(zoom$pI_est - zoom$p_0I))
+sum(abs(zoom$qI_est - zoom$q_I) > 0.1) # 53
+
+zoom <- zoom |> arrange(abs(qI_est - q_I))
+i <- 450
+plot(zoom$cusum[[i]])
+zoom$beta_est[i]
+zoom$gamma_est[i]
+zoom$qI_est[i]
+# some missestimates, but mostly beta / gamma well estimated, i.e. non-identifiability issues
+
+zoom <- zoom |> arrange(max_cusum)
+i <- 450
+plot(zoom$cusum[[i]])
+
+## convergence to the wrong local minimum issues, threshold would be 65 because of it, at least 53 / 450 cases
+
