@@ -317,3 +317,353 @@ p3 <- with(weird_estimates[i, ], {
 
 # Arrange interactively using subplot
 subplot(p1, p2, p3, nrows = 3, shareX = FALSE)
+
+
+edited <- tot_res
+
+edited <- edited |> mutate(max_cusum = map_dbl(cusum, max))
+
+
+par(mfrow = c(1,1))
+
+zoom <- edited |> filter(
+  configuration == "bT")
+
+mean(zoom$max_cusum > 10) # 0.92
+
+zoom <- edited |> filter(
+  configuration == "bT", cpts == 75)
+
+mean(zoom$max_cusum > 10) # 0.92
+
+hist(zoom$cp_est[zoom$max_cusum > 10] - 75, breaks = 100)
+
+which.min(zoom$cp_est[zoom$max_cusum > 10])
+
+# false positive at the beginning
+plot(zoom$cusum[zoom$max_cusum > 10][[226]])
+
+# -0.10 -0.05 -0.03 -0.01  0.01  0.03  0.05  0.10
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == -0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == 0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == -0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == 0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == -0.03)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == 0.03)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == -0.01)
+mean(zoom$max_cusum > 10) # 0.675
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == 0.01)
+mean(zoom$max_cusum > 10) # 0.6916667
+
+zoom <- zoom |> arrange(max_cusum)
+
+i <- 40
+plot(zoom$cusum[[i]])
+
+# everything looks normal
+zoom$beta
+zoom$delta_b
+zoom$est_model_p[[i]]$beta
+
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF")
+
+mean(zoom$max_cusum > 10) # 0.89
+
+zoom <- edited |> filter(
+  configuration == "bT_gF", cpts == 75)
+
+mean(zoom$max_cusum > 10) # 0.85
+
+hist(zoom$cp_est[zoom$max_cusum > 10] - 75, breaks = 100)
+
+which.min(zoom$cp_est[zoom$max_cusum > 10])
+
+# false positive at the beginning
+plot(zoom$cusum[zoom$max_cusum > 10][[214]])
+
+# -0.10 -0.05 -0.03 -0.01  0.01  0.03  0.05  0.10
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == -0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == 0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == -0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == 0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == -0.03)
+mean(zoom$max_cusum > 10) # 0.98
+
+zoom <- edited |> filter(
+  configuration == "bT",
+  delta_b == 0.03)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == -0.01)
+mean(zoom$max_cusum > 10) # 0.525
+
+zoom <- edited |> filter(
+  configuration == "bT_gF",
+  delta_b == 0.01)
+mean(zoom$max_cusum > 10) # 0.6
+
+zoom <- zoom |> arrange(max_cusum)
+
+i <- 60
+plot(zoom$cusum[[i]])
+
+# results overall very similar, slightly worse as expected
+
+
+zoom$beta[[i]]
+zoom$delta_b[[i]]
+zoom$est_model_p[[i]]$beta
+zoom$cp_est[[i]]
+
+zoom$gamma[[i]]
+zoom$est_model_p[[i]]$gamma
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF")
+
+mean(zoom$max_cusum > 10) # 0.88
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF", cpts == 75)
+
+mean(zoom$max_cusum > 10) # 0.85
+
+hist(zoom$cp_est[zoom$max_cusum > 10] - 75, breaks = 100)
+
+which.min(zoom$cp_est[zoom$max_cusum > 10])
+
+# false positive at the beginning
+plot(zoom$cusum[zoom$max_cusum > 10][[207]])
+
+which(zoom$cp_est[zoom$max_cusum > 10] < 40)
+
+plot(zoom$cusum[zoom$max_cusum > 10][[212]])
+zoom$est_model_p[zoom$max_cusum > 10][[212]]
+zoom$loss_history[zoom$max_cusum > 10][[212]][, 75]
+zoom$loss_history[zoom$max_cusum > 10][[212]][, 40]
+zoom$loss_history[zoom$max_cusum > 10][[212]][, 200]
+
+exp(zoom$param_history[zoom$max_cusum > 10][[212]][, 75, 1])
+exp(zoom$param_history[zoom$max_cusum > 10][[212]][, 40, 1])
+exp(zoom$param_history[zoom$max_cusum > 10][[212]][, 200, 1])
+
+exp(zoom$param_history[zoom$max_cusum > 10][[212]][, 75, 2])
+exp(zoom$param_history[zoom$max_cusum > 10][[212]][, 40, 2])
+
+
+# -0.10 -0.05 -0.03 -0.01  0.01  0.03  0.05  0.10
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == -0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == 0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == -0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == 0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == -0.03)
+mean(zoom$max_cusum > 10) # 0.98
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == 0.03)
+mean(zoom$max_cusum > 10) # 0.99
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == -0.01)
+mean(zoom$max_cusum > 10) # 0.508
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_qIF",
+  delta_b == 0.01)
+mean(zoom$max_cusum > 10) # 0.58
+
+zoom <- zoom |> arrange(max_cusum)
+
+i <- 100
+plot(zoom$cusum[[i]])
+
+zoom$beta[[i]]
+zoom$delta_b[[i]]
+zoom$est_model_p[[i]]$beta
+zoom$cp_est[[i]]
+
+zoom$gamma[[i]]
+zoom$est_model_p[[i]]$gamma
+
+zoom$q_I[[i]]
+zoom$est_model_p[[i]]$q_I
+
+
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF")
+
+mean(zoom$max_cusum > 10) # 0.80
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF", cpts == 75)
+
+mean(zoom$max_cusum > 10) # 0.73
+
+hist(zoom$cp_est[zoom$max_cusum > 10] - 75, breaks = 100)
+
+which.min(zoom$cp_est[zoom$max_cusum > 10])
+
+# false positive at the beginning
+plot(zoom$cusum[zoom$max_cusum > 10][[154]])
+
+which(zoom$cp_est[zoom$max_cusum > 10] < 40)
+
+cp <- 167
+plot(zoom$cusum[zoom$max_cusum > 10][[cp]])
+zoom$est_model_p[zoom$max_cusum > 10][[cp]]
+zoom$loss_history[zoom$max_cusum > 10][[cp]][, 75]
+zoom$loss_history[zoom$max_cusum > 10][[cp]][, 40]
+zoom$loss_history[zoom$max_cusum > 10][[cp]][, 200]
+
+exp(zoom$param_history[zoom$max_cusum > 10][[cp]][, 75, 1])
+exp(zoom$param_history[zoom$max_cusum > 10][[cp]][, 40, 1])
+exp(zoom$param_history[zoom$max_cusum > 10][[cp]][, 200, 1])
+
+exp(zoom$param_history[zoom$max_cusum > 10][[cp]][, 75, 2])
+exp(zoom$param_history[zoom$max_cusum > 10][[cp]][, 40, 2])
+
+
+# -0.10 -0.05 -0.03 -0.01  0.01  0.03  0.05  0.10
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == -0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == 0.1)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == -0.05)
+mean(zoom$max_cusum > 10) # 0.89
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == 0.05)
+mean(zoom$max_cusum > 10) # 1
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == -0.03)
+mean(zoom$max_cusum > 10) # 0.8
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == 0.03)
+mean(zoom$max_cusum > 10) # 0.93
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == -0.01)
+mean(zoom$max_cusum > 10) # 0.35
+
+zoom <- edited |> filter(
+  configuration == "bT_gF_pIF_qIF",
+  delta_b == 0.01)
+mean(zoom$max_cusum > 10) # 0.45
+
+zoom <- zoom |> arrange(max_cusum)
+
+for(i in seq(1, 120, 10))
+plot(zoom$cusum[[i]], main = i)
+
+
+zoom <- zoom |> mutate(largeCusumValues = map_dbl(cusum, function(x) sum(x > 30)))
+
+zoom$largeCusumValues
+
+plot(zoom$cusum[[70]])
+sum(zoom$largeCusumValues > 30)
+
+i <- 120
+
+zoom$beta[[i]]
+zoom$delta_b[[i]]
+zoom$est_model_p[[i]]$beta
+zoom$cp_est[[i]]
+
+zoom$gamma[[i]]
+zoom$est_model_p[[i]]$gamma
+
+zoom$q_I[[i]]
+zoom$est_model_p[[i]]$q_I
+
+zoom$p_0I[[i]]
+zoom$est_model_p[[i]]$p_0I
+
