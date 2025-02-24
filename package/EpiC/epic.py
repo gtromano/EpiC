@@ -73,7 +73,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
 
-        cusum = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
 
         index_hat = tf.math.argmax(cusum)
         tau_star  = tau_candidate[index_hat,:]
