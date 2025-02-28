@@ -116,7 +116,7 @@ def run_one_scenario(params):
          "gamma": gamma, "beta": True},
         thres=thresholds["bT"],
         learning_rate=0.01,
-        n_grad_steps=20#00
+        n_grad_steps=2000
     )]
     
     bT_gF = [run_single_change(
@@ -125,7 +125,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF"],
         learning_rate=0.01,
-        n_grad_steps=30#00
+        n_grad_steps=3000
     )]
     
     bT_gF_qIF = [run_single_change(
@@ -134,7 +134,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_qIF"],
         learning_rate=0.015,
-        n_grad_steps=80#00
+        n_grad_steps=8000
     )]
     
     bT_gF_pIF_qIF = [run_single_change(
@@ -143,7 +143,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_pIF_qIF"],
         learning_rate=0.05,
-        n_grad_steps=100#00
+        n_grad_steps=10000
     )]
     
     # Create a DataFrame (equivalent to the R tibble)
@@ -262,10 +262,10 @@ def main():
         # result.to_pickle("Simulations/test_scenario_result.pkl")
         # print("Test result saved to Simulations/test_scenario_result.pkl")
         
-        cores = 16
+        cores = None
             
         # Ask for number of scenarios to run
-        num_scenarios = 5
+        num_scenarios = len(sims_table)
         
         # Run the selected number of scenarios
         if num_scenarios > len(sims_table):

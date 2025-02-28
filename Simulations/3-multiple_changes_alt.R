@@ -35,11 +35,13 @@ sims_table <- generateTable(
 )
 
 
+pd <- import("pandas")
+
+(reticulate::r_to_py(sims_table))$to_pickle("Simulations/simulation_table.pkl")
+
 # running the simulation in python
 source_python("Simulations/3-multiple_changes.py")
 
-library(reticulate)
-pd <- import("pandas")
 pickle_data <- pd$read_pickle("Simulations/combined_results.pkl")
 tot_res <- tibble(pickle_data)
 
