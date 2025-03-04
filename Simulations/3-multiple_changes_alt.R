@@ -42,6 +42,7 @@ pd <- import("pandas")
 # running the simulation in python
 source_python("Simulations/3-multiple_changes.py")
 
+pd <- import("pandas")
 pickle_data <- pd$read_pickle("Simulations/combined_results.pkl")
 tot_res <- tibble(pickle_data)
 

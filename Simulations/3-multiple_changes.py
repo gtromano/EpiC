@@ -95,7 +95,7 @@ def run_one_scenario(params):
                 thres=thres,
                 win_size=40,
                 likelihood=lambda: PAL(optimizer=lambda:  tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=n_grad_steps),
-                verbose=True
+                verbose=False
             )
             
             if len(out[0]) == 0:
@@ -239,10 +239,6 @@ def main():
     """Main function to run a single test scenario"""
     
     try:
-        # # Load the simulation table
-        # print("Loading simulation table...")
-        # sims_table = pd.read_pickle("Simulations/simulation_table.pkl")
-        # print(f"Loaded simulation table with {len(sims_table)} parameter combinations")
     
         REPS = 30
         heights = [0.01, 0.03, 0.05]
@@ -265,22 +261,6 @@ def main():
                 "q_R": 0.0
             }
         )
-
-        # # Test with just the first row of the simulation table
-        # print("Running a single test scenario...")
-        # params = sims_table.iloc[0]  # Get the first row
-        
-        # # Run the scenario on a single thread
-        # result = run_one_scenario(params)
-        
-        # # Print summary of the result
-        # print("Single scenario test completed")
-        # print(f"Result dataframe has {len(result)} rows and {len(result.columns)} columns")
-        # print("Column names:", result.columns.tolist())
-        
-        # # Save the test result
-        # result.to_pickle("Simulations/test_scenario_result.pkl")
-        # print("Test result saved to Simulations/test_scenario_result.pkl")
         
         cores = 4
             
