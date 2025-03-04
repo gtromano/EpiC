@@ -7,5 +7,6 @@
 ChangePoint/Scripts/__pycache__/
 package/EpiC/__pycache__
 Simulations/*.RData
+Simulations/temp_simulations/*.pkl
 EpiC.Rproj
 .venv.tar.xz

@@ -108,7 +108,7 @@ def run_one_scenario(params):
          "gamma": gamma, "beta": True},
         thres=thresholds["bT"],
         learning_rate=0.01,
-        n_grad_steps=200
+        n_grad_steps=2000
     )]
     
     bT_gF = [run_multiple_change(
@@ -116,7 +116,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF"],
         learning_rate=0.01,
-        n_grad_steps=300
+        n_grad_steps=3000
     )]
     
     bT_gF_qIF = [run_multiple_change(
@@ -124,7 +124,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_qIF"],
         learning_rate=0.015,
-        n_grad_steps=800
+        n_grad_steps=8000
     )]
     
     bT_gF_pIF_qIF = [run_multiple_change(
@@ -132,7 +132,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_pIF_qIF"],
         learning_rate=0.05,
-        n_grad_steps=1000
+        n_grad_steps=10000
     )]
     
     # Build the output DataFrame
@@ -188,7 +188,6 @@ def run_one_scenario(params):
     return out_formatted
 
 def main():
-    print(f"Hello world")
     parser = argparse.ArgumentParser(description="Run a single simulation scenario.")
     parser.add_argument("--index", type=int, required=True, help="Index of simulation to run (0-indexed)")
     parser.add_argument("--output_dir", type=str, default="temp_simulations", help="Directory to save simulation pickle")
