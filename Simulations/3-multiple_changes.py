@@ -1,16 +1,5 @@
-import sys
-sys.path.append('package/EpiC/')
-
-from model import SIR
-from likelihoods import PAL
-from simulate import simulate
-from utils import plot_epidemic
-from epic import epic, epic_single_change
-from imports_for_r import convert_infected_to_matrix
-from likelihood_computation import grad_optimisation, likelihood_fixed_param
 import tensorflow as tf
 import matplotlib.pyplot as plt
-
 import numpy as np
 import pandas as pd
 import multiprocessing as mp
@@ -18,6 +7,16 @@ from functools import partial
 import traceback
 from typing import List, Dict, Any, Tuple, Optional
 
+
+from generate_sim_table import generate_table
+
+import sys
+sys.path.append('package/EpiC/')
+from model import SIR
+from likelihoods import PAL
+from simulate import simulate
+from utils import plot_epidemic
+from epic import epic, epic_single_change
 
 
 
@@ -116,7 +115,7 @@ def run_one_scenario(params):
          "gamma": gamma, "beta": True},
         thres=thresholds["bT"],
         learning_rate=0.01,
-        n_grad_steps=2000
+        n_grad_steps=200#0
     )]
     
     bT_gF = [run_single_change(
@@ -125,7 +124,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF"],
         learning_rate=0.01,
-        n_grad_steps=3000
+        n_grad_steps=300#0
     )]
     
     bT_gF_qIF = [run_single_change(
@@ -134,7 +133,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_qIF"],
         learning_rate=0.015,
-        n_grad_steps=8000
+        n_grad_steps=800#0
     )]
     
     bT_gF_pIF_qIF = [run_single_change(
@@ -143,7 +142,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_pIF_qIF"],
         learning_rate=0.05,
-        n_grad_steps=10000
+        n_grad_steps=1000#0
     )]
     
     # Create a DataFrame (equivalent to the R tibble)
@@ -240,11 +239,32 @@ def main():
     """Main function to run a single test scenario"""
     
     try:
-        # Load the simulation table
-        print("Loading simulation table...")
-        sims_table = pd.read_pickle("Simulations/simulation_table.pkl")
-        print(f"Loaded simulation table with {len(sims_table)} parameter combinations")
+        # # Load the simulation table
+        # print("Loading simulation table...")
+        # sims_table = pd.read_pickle("Simulations/simulation_table.pkl")
+        # print(f"Loaded simulation table with {len(sims_table)} parameter combinations")
     
+        REPS = 30
+        heights = [0.01, 0.03, 0.05]
+        sims_table = generate_table(
+            reps=REPS,
+            combined_grid={
+                "beta": [0.2] * 9,
+                "gamma": [0.2 / 1.5] * 9,
+                "delta_b1": heights + heights + [-h for h in heights],
+                "delta_b2": heights + [-h for h in heights] + heights
+            },
+            grid={"N": [1e5, 1e6]},
+            change_params={"delta_g1": [0], "delta_g2": [0]},
+            default_values={
+                "cpts": [25, 75],
+                "p_0I": 0.01,
+                "p_0R": 0.0,
+                "q_I": 0.1,
+                "q_S": 0.0,
+                "q_R": 0.0
+            }
+        )
 
         # # Test with just the first row of the simulation table
         # print("Running a single test scenario...")
@@ -262,10 +282,10 @@ def main():
         # result.to_pickle("Simulations/test_scenario_result.pkl")
         # print("Test result saved to Simulations/test_scenario_result.pkl")
         
-        cores = None
+        cores = 4
             
         # Ask for number of scenarios to run
-        num_scenarios = len(sims_table)
+        num_scenarios = 8#len(sims_table)
         
         # Run the selected number of scenarios
         if num_scenarios > len(sims_table):
