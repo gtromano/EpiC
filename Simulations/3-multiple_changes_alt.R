@@ -56,41 +56,6 @@ tot_res_grouped <- tot_res |>
 non_matching_rows <- sims_table %>%
   anti_join(tot_res_grouped, by = c("reps", "N", "delta_b1", "delta_b2", "cpts"))
 
-runs_left <- 5
-
-while(nrow(non_matching_rows) != 0 && runs_left > 0) {
-  
-  # View the result
-  # # Use mclapply to run simulations in parallel
-  tot_res_second <- mclapply(seq_len(nrow(non_matching_rows)),  function(i) {
-    print(paste0("Starting simulation ", i)) # Update progress
-    params <- sims_table[i, ]
-    safe_run_one_scenario(
-      reps = params$reps, beta = params$beta, gamma = params$gamma,
-      delta_g1 = params$delta_g1, delta_g2 = params$delta_g2, delta_b1 = params$delta_b1, delta_b2 = params$delta_b2,
-      cpts = params$cpts[[1]],
-      p_0I = params$p_0I, p_0R = params$p_0R, q_S = params$q_S,
-      q_I = params$q_I, q_R = params$q_R, N = params$N
-    )
-  }, mc.cores = CORES, mc.preschedule = FALSE)
-  tot_res_second <- tot_res_second |> list_rbind() |> filter(!is.na(reps))
-  
-  runs_left <- runs_left - 1
-  
-  tot_res <- rbind(tot_res, tot_res_second)
-  
-  save(tot_res, file = file)
-  
-  tot_res_grouped <- tot_res |> 
-    group_by(reps, N, delta_b1, delta_b2, cpts) |> 
-    summarise(n(), .groups = "drop")
-  
-  # Perform the anti_join to find rows in sims_table not in tot_res_grouped
-  non_matching_rows <- sims_table %>%
-    anti_join(tot_res_grouped, by = c("reps", "N", "delta_b1", "delta_b2", "cpts"))
-  
-}
-
 
 
 ##### ANALYSIS ######
@@ -99,13 +64,15 @@ while(nrow(non_matching_rows) != 0 && runs_left > 0) {
 library(tidyverse)
 library(plotly)
 library(gridExtra)
-
-load(file)
-
-
-
-library(tidyverse)
 library(cowplot)
+
+
+library(reticulate)
+use_python(".venv/bin/python")
+pd <- import("pandas")
+pickle_data <- pd$read_pickle("Simulations/combined_results.pkl")
+tot_res <- tibble(pickle_data)
+
 
 # Unnest cp_est column and create a detected flag
 tot_res_long <- tot_res %>%
@@ -114,11 +81,13 @@ tot_res_long <- tot_res %>%
 
 # Create the histogram plot with facets based on configuration, N, delta_b1, and delta_b2.
 hist_plot <- ggplot(tot_res_long, aes(x = cp_est, fill = detected)) +
-  geom_histogram(binwidth = 1, alpha = 0.7, position = "dodge") +
+  geom_histogram(binwidth = 1) +
   labs(x = "Estimated Changepoints",
        y = "Count") +
   facet_grid(configuration + N ~ delta_b1 + delta_b2) + 
   theme_minimal()
+
+hist_plot |> ggplotly()
 
 # Now prepare the data for the example time series plot.
 # Assume that each row in tot_res has a list column y_m containing a numeric vector,
