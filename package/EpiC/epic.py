@@ -122,7 +122,6 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
     model.init_parallel_parameters(T)
 
     tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, T, T), dtype = tf.int32), axis =1)
-    # tau_candidate = tf.expand_dims(tf.cast(tf.linspace(6, T - 5, T - 10), dtype = tf.int32), axis =1)
 
     cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
 
@@ -140,6 +139,37 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
         model.final_estimation(T-1)
               
     return tau, model, cusum, loss, params_history, log_likelihoods
+
+
+
+def pre_tuning(y, N, Model, parameter_guidance, qi, likelihood, is_prevalence=True, verbose=False):
+
+    T = tf.shape(y)[0]
+
+    param_to_optim = parameter_guidance.copy()
+
+    param_to_optim["beta"] = False
+
+    max_ll = -tf.experimental.numpy.inf
+
+    for q_val in qi:
+        param_to_optim["q_I"] = q_val
+
+        model = Model(param_to_optim, N, None, is_prevalence=is_prevalence)
+
+        # setting params to run in parallel over the epidemic time
+        model.init_parallel_parameters(1)
+
+        # tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, T, T), dtype = tf.int32), axis =1)
+        tau_candidate = tf.expand_dims(tf.cast([200], dtype = tf.int32), axis =1)
+
+        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
+
+        if log_likelihoods.numpy()[0] > max_ll:
+            max_ll = log_likelihoods.numpy()[0] 
+            best_model = model
+    
+    return best_model
 
 
 if __name__ == "__main__":
@@ -189,6 +219,26 @@ if __name__ == "__main__":
 	"beta"  : True   # beta are changing, so both True
 	}
     
+	# plt.plot(X_change[:,0,0], color = "green", label = "S")
+	# plt.plot(X_change[:,0,1], color = "red",   label = "I")
+	# plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+	# plt.legend()
+	# plt.show()
+
+	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+	# change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
+	# 					N = pop_size, 
+	# 					Model = SIR, 
+	# 					parameter_guidance = parameters_guidance, 
+	# 					thres = 20, 
+	# 					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
+
+
+	# out_params = model.export_final_parameters()
+    
+	# for key in out_params.keys():
+	# 	print("We have "+key+" to "+str(out_params[key]))
+
 	plt.plot(X_change[:,0,0], color = "green", label = "S")
 	plt.plot(X_change[:,0,1], color = "red",   label = "I")
 	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
@@ -196,18 +246,18 @@ if __name__ == "__main__":
 	plt.show()
 
 	# TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
+	change, model, cus, loss, log_likelihoods = pre_tuning(Y_change, 
 						N = pop_size, 
 						Model = SIR, 
 						parameter_guidance = parameters_guidance, 
-						thres = 20, 
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
+                        qi = [0.01, 0.05, 0.1, 0.5],
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01), n_grad_steps=300))
 
 
 	out_params = model.export_final_parameters()
     
 	for key in out_params.keys():
-		print("We have "+key+" to "+str(out_params[key]))
+		print("We have "+key+" to "+str(out_params[key]))    
     
 #     change, model, stopping_t = epic(Y_change, 
 #                                      N =100000,

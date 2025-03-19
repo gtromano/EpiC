@@ -16,12 +16,12 @@ import time
 # # this one converges in about 5k, but then reaches wrong mode with LR 0.05.
 # # Lowering the learning rate to 0.01 does not solves the issue 
 # # # not fixed yet!
-# filename = "Workbench/broken_cases/adam0.05_0.9/_9_beta_0.2_gamma_0.1_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
+filename = "Workbench/broken_cases/adam0.05_0.9/_9_beta_0.2_gamma_0.1_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
 
 # this one I believe is a statistical false positive, as no matter increasing the learning rate or the iterations it won't change
 # If you look at the data, it seems like the beta parameter blew up slightly around time 19, giving a weird peak.
 # also the cusum is around 12. 
-filename = "Workbench/broken_cases/adam0.01_0.9/_3_beta_0.3_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_.csv"
+# filename = "Workbench/broken_cases/adam0.01_0.9/_3_beta_0.3_gamma_0.2_qI_0.1_p0I_0.01_N_1e+06_conf_bT_.csv"
 
 
 #### TUNING #####
@@ -96,7 +96,7 @@ from model import SIR
 from likelihoods import PAL
 from simulate import simulate
 from utils import plot_epidemic
-from epic import epic, epic_single_change
+from epic import epic, epic_single_change, pre_tuning
 from imports_for_r import convert_infected_to_matrix
 from likelihood_computation import grad_optimisation, likelihood_fixed_param
 import tensorflow as tf
@@ -109,21 +109,52 @@ plt.show()
 
 
 tick = time.time()
-learning_rate = 0.01
-n_grad_steps = 1000
-checkpoint = 1
+# learning_rate = 0.05
+n_grad_steps = 3000
+# checkpoint = 1
 
-alternative_inits = {
-    "beta": tf.exp(params_history["beta"][index[0], 0, 1]).numpy(),
-    "gamma": 1.0/np.exp(1),
-    "q_S": 0.1,
-    "q_I": 0.1,
-    "q_R": 0.1,
-    "q_SI": 0.1,
-    "q_IR": 0.1,
-    "p_0I": 1/100,
-    "p_0R": 1/100
-}
+# change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
+#                                           N = N,
+#                                           Model = SIR, 
+#                                           parameter_guidance = parameters_guidance, 
+#                                           thres = np.Inf, 
+#                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
+#                                                                    n_grad_steps = n_grad_steps))
+  
+# tock = time.time()
+# print(tock-tick)
+
+# plt.figure()
+# plt.plot(cusum)
+# plt.show()
+
+# plt.figure()
+# plt.plot(loss[:,10], color = "red")
+# plt.plot(loss[:,0], color = "blue")
+# plt.plot(loss[:,199], color = "green")
+# plt.show()
+
+
+pre_optim_model = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance, qi = [0.01, 0.05, 0.1, 0.5],
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=300))
+
+# alternative_inits = {
+#     "beta": tf.exp(params_history["beta"][index[0], 0, 1]).numpy(),
+#     "gamma": 1.0/np.exp(1),
+#     "q_S": 0.1,
+#     "q_I": 0.1,
+#     "q_R": 0.1,
+#     "q_SI": 0.1,
+#     "q_IR": 0.1,
+#     "p_0I": 1/100,
+#     "p_0R": 1/100
+# }
+alternative_inits = pre_optim_model.export_final_parameters()
+### to fix in the main one!!!
+
+for key, param in alternative_inits.items():
+     alternative_inits[key] = param[0]
+
 
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
                                           N = N,
@@ -131,7 +162,7 @@ change, model, cusum, loss, params_history, log_likelihoods = epic_single_change
                                           parameter_guidance = parameters_guidance, 
                                           thres = np.Inf, 
                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
-                                                                   n_grad_steps = n_grad_steps, checkpoint = checkpoint))
+                                                                   n_grad_steps = n_grad_steps))
   
 tock = time.time()
 print(tock-tick)
