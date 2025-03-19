@@ -110,7 +110,7 @@ plt.show()
 
 tick = time.time()
 # learning_rate = 0.05
-n_grad_steps = 3000
+n_grad_steps = 1000
 # checkpoint = 1
 
 # change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
@@ -135,7 +135,7 @@ n_grad_steps = 3000
 # plt.show()
 
 
-pre_optim_model = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance, qi = [0.01, 0.05, 0.1, 0.5],
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance, param_grid = {"q_I": [0.01, 0.05, 0.1, 0.5], "p_0I" : [1/100, 1/200]},
 						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=300))
 
 # alternative_inits = {
@@ -149,11 +149,6 @@ pre_optim_model = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = 
 #     "p_0I": 1/100,
 #     "p_0R": 1/100
 # }
-alternative_inits = pre_optim_model.export_final_parameters()
-### to fix in the main one!!!
-
-for key, param in alternative_inits.items():
-     alternative_inits[key] = param[0]
 
 
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
