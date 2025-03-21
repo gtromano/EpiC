@@ -7,3 +7,5 @@
 
 ### Perhaps find a better way to avoid specifying is_incidence=False two times in prevalence models. 
 (Low priority)
+
+### Possible error: simulate returns a X that is of length T + 1
