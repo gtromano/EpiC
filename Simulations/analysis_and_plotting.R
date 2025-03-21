@@ -1,64 +1,6 @@
-## R libraries ##
-library(purrr)
-library(dplyr)
-library(tidyr)
-
-library(reticulate)
-
-## import Epic from python ##
-use_python(".venv/bin/python")
 
 
-REPS <- 30
-source("Simulations/createSimTibble.R")
-
-heights <- c(0.01, 0.03, 0.05)
-
-sims_table <- generateTable(
-  reps = REPS,
-  combinedGrid = list(
-    beta = rep(0.2, 9),
-    gamma = rep(0.2 / 1.5, 9),
-    delta_b1 = c(heights, heights, -heights),
-    delta_b2 = c(heights, -heights, heights)
-  ),
-  grid = list(N = c(1e5, 1e6)),
-  changeParams = list(delta_g1 = 0, delta_g2 = 0),
-  defaultValues = list(
-    cpts = list(c(25, 75)),
-    p_0I = 0.01,
-    p_0R = 0.0,
-    q_I = 0.1,
-    q_S = 0.0,
-    q_R = 0.0
-  )
-)
-
-
-pd <- import("pandas")
-
-(reticulate::r_to_py(sims_table))$to_pickle("Simulations/simulation_table.pkl")
-
-# running the simulation in python
-source_python("Simulations/3-multiple_changes.py")
-
-pd <- import("pandas")
-pickle_data <- pd$read_pickle("Simulations/combined_results.pkl")
-tot_res <- tibble(pickle_data)
-
-### performing a re-run to solve the issues of the non-delivered cores #####
-# Assuming tot_res_grouped is the first dataset you showed:
-tot_res_grouped <- tot_res |> 
-  group_by(reps, N, delta_b1, delta_b2, cpts) |> 
-  summarise(n(), .groups = "drop")
-
-# Perform the anti_join to find rows in sims_table not in tot_res_grouped
-non_matching_rows <- sims_table %>%
-  anti_join(tot_res_grouped, by = c("reps", "N", "delta_b1", "delta_b2", "cpts"))
-
-
-
-##### ANALYSIS ######
+##### ANALYSIS OF 3 - MULTIPLE CHANGES IN BETA ######
 
 
 library(tidyverse)

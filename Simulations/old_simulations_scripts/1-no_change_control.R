@@ -117,7 +117,7 @@ run_one_scenario <- function(reps, beta, gamma, p_0I, p_0R, q_S, q_I, q_R, N) {
 }
 
 REPS <- 10
-source("Simulations/createSimTibble.R")
+source("Simulations/old_simulations_scripts/createSimTibble.R")
 
 
 sims_table <- rbind(
