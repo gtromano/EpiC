@@ -212,10 +212,10 @@ def run_one_scenario(params):
     return out_formatted
 
 def main():
-    # parser = argparse.ArgumentParser(description="Run a single simulation scenario.")
-    # parser.add_argument("--index", type=int, required=True, help="Index of simulation to run (0-indexed)")
-    # parser.add_argument("--output_dir", type=str, default="temp_simulations", help="Directory to save simulation pickle")
-    # args = parser.parse_args()
+    parser = argparse.ArgumentParser(description="Run a single simulation scenario.")
+    parser.add_argument("--index", type=int, required=True, help="Index of simulation to run (0-indexed)")
+    parser.add_argument("--output_dir", type=str, default="temp_simulations", help="Directory to save simulation pickle")
+    args = parser.parse_args()
 
     # Generate simulation table with your default parameters.
     REPS = 10
@@ -268,16 +268,14 @@ def main():
     ])
 
 
-    # # Check that the requested index is valid.
-    # if args.index < 0 or args.index >= len(sims_table):
-    #     print("Index out of range. Simulation table has", len(sims_table), "rows.")
-    #     return
+    # Check that the requested index is valid.
+    if args.index < 0 or args.index >= len(sims_table):
+        print("Index out of range. Simulation table has", len(sims_table), "rows.")
+        return
 
-    # scenario = sims_table.iloc[args.index]
-    # print(f"Running simulation for scenario index {args.index} with parameters:")
-    # print(scenario)
-
-    scenario = sims_table.iloc[1]
+    scenario = sims_table.iloc[args.index]
+    print(f"Running simulation for scenario index {args.index} with parameters:")
+    print(scenario)
 
     result = safe_run_one_scenario(scenario)
 
