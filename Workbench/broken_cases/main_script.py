@@ -16,7 +16,15 @@ import time
 # # this one converges in about 5k, but then reaches wrong mode with LR 0.05.
 # # Lowering the learning rate to 0.01 does not solves the issue 
 # # # not fixed yet!
+
+# works for grids that have a value close to 0.05, otherwise large values for q_I; 0.03 and 0.04 was not enough
+filename = "Workbench/broken_cases/adam0.05_0.9/_7_beta_0.2_gamma_0.1_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
+
+# works for grids that have a value close to 0.05, otherwise large values for q_I; 0.04 was enough, 0.03 was not
 filename = "Workbench/broken_cases/adam0.05_0.9/_9_beta_0.2_gamma_0.1_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
+
+# works for grids that have a value close to 0.05, otherwise large values for q_I; 0.04 was enough, 0.03 was not
+filename = "Workbench/broken_cases/adam0.05_0.9/_10_beta_0.3_gamma_0.2_qI_0.05_p0I_0.01_N_1e+06_conf_bT_gF_pIF_qIF_.csv"
 
 # this one I believe is a statistical false positive, as no matter increasing the learning rate or the iterations it won't change
 # If you look at the data, it seems like the beta parameter blew up slightly around time 19, giving a weird peak.
@@ -110,7 +118,7 @@ plt.show()
 
 tick = time.time()
 # learning_rate = 0.05
-n_grad_steps = 1000
+# n_grad_steps = 1000
 # checkpoint = 1
 
 # change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
@@ -135,8 +143,41 @@ n_grad_steps = 1000
 # plt.show()
 
 
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance, param_grid = {"q_I": [0.01, 0.05, 0.1, 0.5], "p_0I" : [1/100, 1/200]},
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=300))
+# does work: 0.05
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                               param_grid = {"q_I": [0.01, 0.05, 0.1, 0.5]},
+                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+                                                         n_grad_steps=200))
+
+# does not work: 0.81, 0.27
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                               param_grid = {"q_I": [0.01, 0.03, 0.09, 0.27, 0.81]},
+                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+                                                         n_grad_steps=200))
+
+# does not work: 0.64
+# does work: 0.04
+# does work: 0.04
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                               param_grid = {"q_I": [0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64]},
+                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+                                                         n_grad_steps=200))
+# does work: 0.055
+# does work: 0.045
+# does work: 0.045
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                               param_grid = {"q_I": [0.01, 0.02, 0.045, 0.055, 0.08, 0.16, 0.32, 0.64]},
+                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+                                                         n_grad_steps=200))
+
+tick = time.time()
+alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                               param_grid = {"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]},
+                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+                                                         n_grad_steps=200))
+tock = time.time()
+print(tock-tick)
+
 
 # alternative_inits = {
 #     "beta": tf.exp(params_history["beta"][index[0], 0, 1]).numpy(),
@@ -150,7 +191,8 @@ alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance 
 #     "p_0R": 1/100
 # }
 
-
+n_grad_steps = 10000
+tick = time.time()
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
                                           N = N,
                                           Model = lambda *args, **kwargs: SIR(*args, **kwargs, optimisation_parameters_inits = alternative_inits), 
@@ -158,6 +200,8 @@ change, model, cusum, loss, params_history, log_likelihoods = epic_single_change
                                           thres = np.Inf, 
                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
                                                                    n_grad_steps = n_grad_steps))
+tock = time.time()
+print(tock-tick)
   
 tock = time.time()
 print(tock-tick)
