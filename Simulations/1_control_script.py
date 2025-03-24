@@ -32,7 +32,6 @@ def safe_run_one_scenario(params):
 def run_one_scenario(params):
     """
     Runs the SIR simulation scenario using the parameters from the row.
-    (Code is largely unchanged from your original run_one_scenario.)
     """
     # Unpack parameters
     reps = params['reps']
@@ -231,7 +230,7 @@ def main():
                 "p_0I": 0.01,
                 "p_0R": 0.0,
                 "q_S": 0.0,
-                "q_I": 0.1,
+                "q_I": 0.11,
                 "q_R": 0.0,
             },
         ),
@@ -245,7 +244,7 @@ def main():
             default_values={
                 "p_0R": 0.0,
                 "q_S": 0.0,
-                "q_I": 0.1,
+                "q_I": 0.11,
                 "q_R": 0.0,
                 "N": 1e6,
             },
@@ -256,7 +255,7 @@ def main():
                 "beta": [0.2, 0.1, 0.2, 0.3, 0.2],
                 "gamma": [0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2],
             },
-            grid={"q_I": [0.05, 0.1, 0.2, 0.5]},
+            grid={"q_I": [0.045, 0.11, 0.23, 0.475]},
             default_values={
                 "p_0I": 0.01,
                 "p_0R": 0.0,

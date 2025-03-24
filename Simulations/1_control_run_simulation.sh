@@ -1,6 +1,6 @@
 #!/bin/bash
 
-max_jobs=20
+max_jobs=30
 
 for idx in {0..449}; do
     python Simulations/1_control_script.py --index $idx --output_dir Simulations/temp_simulations/1_control &
