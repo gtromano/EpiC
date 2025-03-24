@@ -36,7 +36,7 @@ edited <- tot_res |> mutate(
 ### saving thresholds for runs
 
 thresholds <- edited |> 
-  filter(q_I == 0.1, p_0I == 0.01, N == 1e6) |>
+  filter(q_I == 0.11, p_0I == 0.01, N == 1e6) |>
   group_by(configuration) |>
   summarise(tresh = quantile(max_cusum, probs = .95)) |> deframe()
 
