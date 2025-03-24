@@ -1,5 +1,106 @@
 
+##### ANALYSIS OF 1 - CONTROL (NO CHANGE) ######
 
+
+library(tidyverse)
+library(plotly)
+library(gridExtra)
+library(cowplot)
+
+
+library(reticulate)
+use_python(".venv/bin/python")
+pd <- import("pandas")
+pickle_data <- pd$read_pickle("Simulations/outputs/1_control_outputs.pkl")
+tot_res <- tibble(pickle_data)
+
+
+# Unnest cp_est column and create a detected flag
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I), 
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
+  q_vec = paste(q_S, q_I, q_R), 
+  p_0vec = paste(p_0I, p_0R), 
+  N = as.factor(N)
+)
+
+
+### saving thresholds for runs
+
+thresholds <- edited |> 
+  filter(q_I == 0.1, p_0I == 0.01, N == 1e6) |>
+  group_by(configuration) |>
+  summarise(tresh = quantile(max_cusum, probs = .95)) |> deframe()
+
+write.csv(thresholds, file = "Simulations/thresholds.csv", row.names = FALSE)
+
+
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# qI error
+ggplot(edited, aes(y = epsilon_qI, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration,  lty = as.factor(gamma), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec) +
+  scale_y_log10()
+
+
+# cusum stat
+ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(q_vec~p_0vec)
+
+
+
+zoom <- edited |> filter(
+  max_cusum > 10) |>
+  arrange(max_cusum)
+
+l = 1
+u <- nrow(zoom)
+
+for (i in l:u) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
+  # add an annotation on the plot
+  text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 100), paste("beta", zoom[i, ]$beta, "gamma", zoom[i, ]$gamma, "qi", zoom[i, ]$q_I))
+  text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 1000), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 2))) |> reduce (paste))
+}
+
+  
 ##### ANALYSIS OF 3 - MULTIPLE CHANGES IN BETA ######
 
 
