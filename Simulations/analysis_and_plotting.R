@@ -100,6 +100,18 @@ for (i in l:u) {
   text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 1000), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 2))) |> reduce (paste))
 }
 
+
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[c(24, 23, 22), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.05_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
   
 ##### ANALYSIS OF 3 - MULTIPLE CHANGES IN BETA ######
 
