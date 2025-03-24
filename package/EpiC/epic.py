@@ -3,6 +3,8 @@ import tensorflow as tf
 import tensorflow_probability as tfp  # Import TensorFlow Probability
 import warnings  # Import warnings module
 
+from utils import *
+
 
 def GLR(tau_candidate, y_rw, likelihood, model):
 
@@ -194,6 +196,61 @@ def pre_tuning(y, N, Model, parameter_guidance, param_grid, likelihood, is_preva
         new_inits[key] = param[0]
     
     return new_inits
+
+
+def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prevalence=True, verbose=False):
+    """
+    Generalized pre-tuning function for parameter selection over a grid search.
+    
+    Args:
+        y: Observed data
+        N: Population size or other model parameter
+        Model: Epidemiological model class
+        parameter_guidance: Dictionary of initial parameter values
+        param_grid: Dictionary with parameter names as keys and lists of values to search over
+        likelihood: Function to compute likelihood
+        is_prevalence: Boolean flag
+        verbose: Whether to print progress
+    
+    Returns:
+        new_inits: Dictionary with best parameter values
+    """
+    T = tf.shape(y)[0]
+    param_to_optim = parameter_guidance.copy()
+    
+    # Set all changing parameters to False initially
+    for key in param_to_optim:
+        if param_to_optim[key]:
+            param_to_optim[key] = False
+    
+    # max_ll = -tf.experimental.numpy.inf
+    # best_model = None
+    
+    # Generate all combinations of parameter values
+    param_names = list(param_grid.keys())
+    param_combinations = list(itertools.product(*param_grid.values()))
+
+    param_to_optim['q_I'] = 0.0
+    model = Model(param_to_optim, N, None, is_prevalence=is_prevalence)
+    model.init_parallel_parameters(23)
+    model.params['q_I'] = logit(tf.convert_to_tensor([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6], dtype = tf.float32))
+
+    tau_candidate = tf.expand_dims(tf.cast(np.repeat(200, 23), dtype=tf.int32), axis=1)
+
+    my_optim = likelihood()
+
+    loss, params_history = my_optim.optimise_params(model, y, tau_candidate)
+
+    log_likelihoods = my_optim.evaluate(model, y, tau_candidate)
+
+    
+
+    
+    # new_inits = best_model.export_final_parameters()
+    # for key, param in new_inits.items():
+    #     new_inits[key] = param[0]
+    
+    return log_likelihoods
 
 
 if __name__ == "__main__":
