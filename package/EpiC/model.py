@@ -1,4 +1,7 @@
 from utils import *
+from collections.abc import Iterable
+import itertools
+
 
 # parent model class
 class Model():
@@ -200,10 +203,10 @@ class SIR(CompartmentalModel):
         param_to_optim = parameter_guidance.copy()
 
         if grid == "model_defaults":
-            grid = {"q_I": [0.01, 0.05, 0.1, 0.5],
-                     'p_0R': [0.0, 0.1],
-                       'q_R': 0.1,
-                       'gamma': 2.0/np.exp(1)}
+            grid = {"q_I": [0.01, 0.05, 0.1, 0.5],  # temporary
+                     'p_0R': [0.0, 0.1], # temporary
+                       'q_R': 0.1,  # temporary
+                       'gamma': 2.0/np.exp(1)}  # temporary
       
         # Set all changing parameters to False initially
         for key in parameter_guidance:
@@ -216,10 +219,31 @@ class SIR(CompartmentalModel):
                 param_to_optim[key] = False
             
             if not param_to_optim[key] and key in grid.keys():
-                if isinstance(grid[key], list):
+                if isinstance(grid[key], Iterable):
                     param_to_optim[key] = 0.0
 
-        return grid, param_to_optim
+        # converting items in the right scale
+        for key in grid.keys():
+            if not isinstance(grid[key], Iterable):              
+                grid[key] = [grid[key]]
+
+        # Generate all combinations of parameter values
+        param_names = list(grid.keys())
+
+        param_combinations = list(zip(*itertools.product(*grid.values())))
+
+        
+        for key, value in zip(param_names, param_combinations):
+            if key == "beta" or key == "gamma":
+                grid[key] = tf.math.log(tf.convert_to_tensor(value, dtype = tf.float32))
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+                grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")    
+
+        return param_names, param_combinations, param_to_optim
 
     def __known_params_init(self):
         for key in self.known_par_keys:

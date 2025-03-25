@@ -140,6 +140,19 @@ tock = time.time()
 print(tock-tick)
 
 
+n_grad_steps = 10000
+tick = time.time()
+change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
+                                          N = N,
+                                          Model = SIR, 
+                                          parameter_guidance = parameters_guidance, 
+                                          thres = np.Inf,
+                                          pre_tuning_grid = {"q_I": [0.01, 0.05, 0.1, 0.5]}, 
+                                          likelihood = lambda *args, **kwargs: PAL(*args, **kwargs, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
+                                                                   n_grad_steps = n_grad_steps))
+tock = time.time()
+print(tock-tick)
+
 
 # tick = time.time()
 # learning_rate = 0.05
