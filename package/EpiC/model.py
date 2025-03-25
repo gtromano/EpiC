@@ -203,47 +203,74 @@ class SIR(CompartmentalModel):
         param_to_optim = parameter_guidance.copy()
 
         if grid == "model_defaults":
-            grid = {"q_I": [0.01, 0.05, 0.1, 0.5],  # temporary
-                     'p_0R': [0.0, 0.1], # temporary
-                       'q_R': 0.1,  # temporary
-                       'gamma': 2.0/np.exp(1)}  # temporary
-      
-        # Set all changing parameters to False initially
-        for key in parameter_guidance:
+            grid = {
+                "q_I": [0.01, 0.05, 0.1, 0.5],  # temporary
+                "p_0R": [0.0, 0.1],             # temporary
+                "q_R": 0.1,                     # temporary
+                "gamma": 2.0 / np.exp(1)         # temporary
+            }
 
+        # Update grid and parameter guidance as needed
+        for key in parameter_guidance:
             if not isinstance(param_to_optim[key], bool):
                 grid[key] = param_to_optim[key]
 
-            # the one that change need to go to false 
+            # The ones that change need to be set to False
             if param_to_optim[key]:
                 param_to_optim[key] = False
-            
+
             if not param_to_optim[key] and key in grid.keys():
                 if isinstance(grid[key], Iterable):
                     param_to_optim[key] = 0.0
 
-        # converting items in the right scale
+        # Ensure all grid values are lists (iterable)
         for key in grid.keys():
-            if not isinstance(grid[key], Iterable):              
+            if not isinstance(grid[key], Iterable):
                 grid[key] = [grid[key]]
+        
+        # HOPEFULLY OBSOLETE, REPLACED BY AI, WE'RE GOING TO DIE
+        # # Generate all combinations of parameter values
+        # param_names = list(grid.keys())
 
-        # Generate all combinations of parameter values
-        param_names = list(grid.keys())
-
-        param_combinations = list(zip(*itertools.product(*grid.values())))
+        # param_combinations = list(zip(*itertools.product(*grid.values())))
 
         
-        for key, value in zip(param_names, param_combinations):
-            if key == "beta" or key == "gamma":
-                grid[key] = tf.math.log(tf.convert_to_tensor(value, dtype = tf.float32))
-            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
-                grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
-            elif key == "p_0I" or key == "p_0R":
-                grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
-            else:
-                raise KeyError("Some parameters are not allowed in SIR.")    
+        # for key, value in zip(param_names, param_combinations):
+        #     if key == "beta" or key == "gamma":
+        #         grid[key] = tf.math.log(tf.convert_to_tensor(value, dtype = tf.float32))
+        #     elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+        #         grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
+        #     elif key == "p_0I" or key == "p_0R":
+        #         grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
+        #     else:
+        #         raise KeyError("Some parameters are not allowed in SIR.")    
 
-        return param_names, param_combinations, param_to_optim
+        # Create a list of parameter names and a corresponding list of TensorFlow constants
+        param_names = list(grid.keys())
+        tensor_list = [tf.constant(grid[key], dtype=tf.float32) for key in param_names]
+
+        # Use tf.meshgrid to generate a grid of combinations, with 'ij' indexing for proper ordering
+        meshes = tf.meshgrid(*tensor_list, indexing="ij")
+
+        # Flatten each mesh into a 1-D tensor and stack them so each row is a parameter combination
+        flat_meshes = [tf.reshape(m, [-1]) for m in meshes]
+        param_combinations_tensor = tf.stack(flat_meshes, axis=1)
+
+        # Convert the parameter combinations using native TensorFlow functions
+        # We'll create a new dictionary to store the transformed grid values
+        new_grid = {}
+        for i, key in enumerate(param_names):
+            values = param_combinations_tensor[:, i]
+            if key == "beta" or key == "gamma":
+                new_grid[key] = tf.math.log(values)
+            elif key in ["q_S", "q_I", "q_R", "q_SI", "q_IR"]:
+                new_grid[key] = logit(values)
+            elif key in ["p_0I", "p_0R"]:
+                new_grid[key] = logit(values)
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+
+        return new_grid, param_to_optim
 
     def __known_params_init(self):
         for key in self.known_par_keys:

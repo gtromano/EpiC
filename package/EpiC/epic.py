@@ -227,21 +227,17 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
 
     param_grid, param_to_optim = Model.init_tuning_procedure(grid = param_grid, parameter_guidance = parameter_guidance)
 
-
-
     # max_ll = -tf.experimental.numpy.inf
     # best_model = None
 
-    num_candidates = len(param_combinations[0])
+    num_candidates = tf.shape(list(param_grid.values())[0])[0].numpy()
     
     # Instantiate the model. Use the grid dimension (num_candidates) as the parallelisation window.
     model = Model(param_to_optim, N, None, is_prevalence=is_prevalence)
     model.init_parallel_parameters(num_candidates)
     
-    for key, val in zip(param_names, param_combinations):
-         model.params[key] = val
-
-#    model.params['q_I'] = logit(tf.convert_to_tensor([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6], dtype = tf.float32))
+    for key in param_grid.keys():
+         model.params[key] = param_grid[key]
 
     tau_candidate = tf.expand_dims(tf.cast(np.repeat(T, num_candidates), dtype=tf.int32), axis=1)
 
