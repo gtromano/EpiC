@@ -124,7 +124,7 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
         alternative_inits = pre_tuning2(y, N = N, Model = Model,
                                 parameter_guidance = parameter_guidance,
                                 param_grid = pre_tuning_grid,
-                                likelihood = likelihood) #TODO: change this to handle different optimisers
+                                likelihood = likelihood)
     
         Model = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
 
@@ -225,33 +225,46 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
         new_inits: Dictionary with best parameter values
     """
     T = tf.shape(y)[0]
-    param_to_optim = parameter_guidance.copy()
-    
-    # Set all changing parameters to False initially
-    for key in param_to_optim:
-        if param_to_optim[key]:
-            param_to_optim[key] = False
-    
-    # max_ll = -tf.experimental.numpy.inf
-    # best_model = None
-    
+
+    param_grid, param_to_optim = Model.init_tuning_procedure(grid = param_grid, parameter_guidance = parameter_guidance)
+
     # Generate all combinations of parameter values
     param_names = list(param_grid.keys())
     param_combinations = list(itertools.product(*param_grid.values()))
 
-    param_to_optim['q_I'] = 0.0
-    model = Model(param_to_optim, N, None, is_prevalence=is_prevalence)
-    model.init_parallel_parameters(23)
+
+
+    # max_ll = -tf.experimental.numpy.inf
+    # best_model = None
+
+    num_candidates = len(param_combinations)
+    
+    # Instantiate the model. Use the grid dimension (num_candidates) as the parallelisation window.
+    model = Model(param_combinations, N, None, is_prevalence=is_prevalence)
+    model.init_parallel_parameters(num_candidates)
+    
+
     model.params['q_I'] = logit(tf.convert_to_tensor([0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6], dtype = tf.float32))
 
-    tau_candidate = tf.expand_dims(tf.cast(np.repeat(200, 23), dtype=tf.int32), axis=1)
+    tau_candidate = tf.expand_dims(tf.cast(np.repeat(T, num_candidates), dtype=tf.int32), axis=1)
 
     my_optim = likelihood()
-    my_optim.n_grad_steps = 200
+    my_optim.n_grad_steps = 200 #TODO: change this to handle different optimisers
 
     loss, params_history = my_optim.optimise_params(model, y, tau_candidate)
 
     log_likelihoods = my_optim.evaluate(model, y, tau_candidate)
+
+        # Find the index of the candidate with the highest log likelihood.
+    # tf.argmax returns a tensor; we use .numpy() to extract the value.
+    best_idx = int(tf.argmax(log_likelihoods, axis=0).numpy()[0])
+    
+    # Export the final parameters from the model.
+    final_params = model.export_final_parameters()
+    new_inits = {}
+    # For each parameter, extract the value corresponding to the best candidate.
+    for key, param in final_params.items():
+        new_inits[key] = param[best_idx]
 
     
 
@@ -260,7 +273,7 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
     # for key, param in new_inits.items():
     #     new_inits[key] = param[0]
     
-    return log_likelihoods
+    return final_params
 
 
 def pre_tuning3(y, N, Model, parameter_guidance, param_grid, likelihood, is_prevalence=True, verbose=False):

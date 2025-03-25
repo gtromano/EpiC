@@ -196,6 +196,30 @@ class SIR(CompartmentalModel):
             # here we are in the estimation case
             self.__init_unknown_parameters()
 
+    def init_tuning_procedure(grid, parameter_guidance):
+        param_to_optim = parameter_guidance.copy()
+
+        if grid == "model_defaults":
+            grid = {"q_I": [0.01, 0.05, 0.1, 0.5],
+                     'p_0R': [0.0, 0.1],
+                       'q_R': 0.1,
+                       'gamma': 2.0/np.exp(1)}
+      
+        # Set all changing parameters to False initially
+        for key in parameter_guidance:
+
+            if not isinstance(param_to_optim[key], bool):
+                grid[key] = param_to_optim[key]
+
+            # the one that change need to go to false 
+            if param_to_optim[key]:
+                param_to_optim[key] = False
+            
+            if not param_to_optim[key] and key in grid.keys():
+                if isinstance(grid[key], list):
+                    param_to_optim[key] = 0.0
+
+        return grid, param_to_optim
 
     def __known_params_init(self):
         for key in self.known_par_keys:

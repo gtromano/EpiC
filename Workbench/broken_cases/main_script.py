@@ -115,12 +115,21 @@ y_matrix = convert_infected_to_matrix(y)
 # plt.show()
 
 tick = time.time()
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+log_likelihoods = pre_tuning2(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+                              param_grid = "model_defaults",
+                              likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
                                                          n_grad_steps=200))
 tock = time.time()
 print(tock-tick)
+
+
+# tick = time.time()
+# alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
+#                                param_grid = {"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]},
+#                                likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
+#                                                          n_grad_steps=200))
+# tock = time.time()
+# print(tock-tick)
 
 tick = time.time()
 log_likelihoods = pre_tuning2(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
