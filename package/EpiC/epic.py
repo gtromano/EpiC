@@ -113,11 +113,20 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
     return tau, model
 
 
-def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, verbose=False):
+def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, verbose=False, pre_tuning_grid="model_defaults"):
 
     T = tf.shape(y)[0]
 
     # TODO think about a condition to check for an epidemic that is not interesting
+
+
+    if pre_tuning_grid is not None:
+        alternative_inits = pre_tuning2(y, N = N, Model = Model,
+                                parameter_guidance = parameter_guidance,
+                                param_grid = pre_tuning_grid,
+                                likelihood = likelihood) #TODO: change this to handle different optimisers
+    
+        Model = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
 
     model = Model(parameter_guidance, N, None, is_prevalence=is_prevalence)
 
@@ -238,6 +247,7 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
     tau_candidate = tf.expand_dims(tf.cast(np.repeat(200, 23), dtype=tf.int32), axis=1)
 
     my_optim = likelihood()
+    my_optim.n_grad_steps = 200
 
     loss, params_history = my_optim.optimise_params(model, y, tau_candidate)
 
@@ -251,6 +261,92 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
     #     new_inits[key] = param[0]
     
     return log_likelihoods
+
+
+def pre_tuning3(y, N, Model, parameter_guidance, param_grid, likelihood, is_prevalence=True, verbose=False):
+    """
+    Generalized pre-tuning function for parameter selection over a grid search with parallelisation in TensorFlow.
+    
+    Args:
+        y: Observed data
+        N: Population size or other model parameter
+        Model: Epidemiological model class
+        parameter_guidance: Dictionary of initial parameter values; keys with a True value indicate that parameter is being tuned.
+        param_grid: Dictionary with parameter names as keys and lists of values to search over.
+        likelihood: Function to compute likelihood (which returns an optimiser instance with .optimise_params and .evaluate methods).
+        is_prevalence: Boolean flag
+        verbose: Whether to print progress
+    
+    Returns:
+        new_inits: Dictionary with the best parameter values (from the grid candidate with highest likelihood).
+    """
+    import numpy as np
+
+    # Number of time steps (not directly used for grid size, but may be required by your model)
+    T = tf.shape(y)[0]
+    
+    # Copy parameter guidance and set all tunable parameters to a default value (here 0.0) 
+    # so that they can later be overwritten by the grid candidates.
+    param_to_optim = parameter_guidance.copy()
+    for key in param_to_optim:
+        if param_to_optim[key]:
+            param_to_optim[key] = 0.0
+
+    # Generate the full grid of candidate combinations.
+    # This produces a list of tuples, each containing a candidate value for each parameter in param_grid.
+    param_names = list(param_grid.keys())
+    param_combinations = list(itertools.product(*[param_grid[k] for k in param_names]))
+    num_candidates = len(param_combinations)
+    
+    # Instantiate the model. Use the grid dimension (num_candidates) as the parallelisation window.
+    model = Model(param_to_optim, N, None, is_prevalence=is_prevalence)
+    model.init_parallel_parameters(num_candidates)
+    
+    # For each parameter in the grid, update the model's parameter tensor with all candidate values.
+    # Here we assume that a transformation (e.g. logit) is needed for the candidate values.
+    # If a parameter does not need transformation, you may omit the call to logit.
+    # Note: Ensure that the candidate values for each parameter are compatible (e.g., float) with the transformation.
+    def logit(x):
+        # Use a numerically safe version of logit; you can adjust epsilon as needed.
+        epsilon = 1e-7
+        x = tf.clip_by_value(x, epsilon, 1 - epsilon)
+        return tf.math.log(x / (1 - x))
+    
+    # Convert the list of candidate tuples into a NumPy array for easy slicing.
+    # The resulting shape is (num_candidates, num_parameters).
+    candidates_np = np.array(param_combinations, dtype=np.float32)
+    for i, key in enumerate(param_names):
+        # Extract the candidate values for this parameter (shape: (num_candidates,))
+        candidate_values = candidates_np[:, i]
+        candidate_tensor = tf.convert_to_tensor(candidate_values, dtype=tf.float32)
+        # Apply transformation if desired; here we use logit as in your draft.
+        model.params[key] = logit(candidate_tensor)
+    
+    # For parameters that are not being tuned via the grid (or not in param_grid),
+    # their values in model.params remain as set in the model initialization.
+    
+    # Create the candidate-specific tau vector.
+    tau_candidate = tf.expand_dims(tf.cast(np.repeat(200, num_candidates), dtype=tf.int32), axis=1)
+    
+    # Instantiate the optimizer (or likelihood object) and perform optimization in parallel.
+    my_optim = likelihood()
+    my_optim.n_grad_steps = 200
+
+    loss, params_history = my_optim.optimise_params(model, y, tau_candidate)
+    log_likelihoods = my_optim.evaluate(model, y, tau_candidate)
+    
+    # Find the index of the candidate with the highest log likelihood.
+    # tf.argmax returns a tensor; we use .numpy() to extract the value.
+    best_idx = int(tf.argmax(log_likelihoods, axis=0).numpy()[0])
+    
+    # Export the final parameters from the model.
+    final_params = model.export_final_parameters()
+    new_inits = {}
+    # For each parameter, extract the value corresponding to the best candidate.
+    for key, param in final_params.items():
+        new_inits[key] = param[best_idx]
+    
+    return new_inits
 
 
 if __name__ == "__main__":
