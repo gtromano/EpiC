@@ -248,9 +248,9 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
 
     log_likelihoods = my_optim.evaluate(model, y, tau_candidate)
 
-        # Find the index of the candidate with the highest log likelihood.
+    # Find the index of the candidate with the highest log likelihood.
     # tf.argmax returns a tensor; we use .numpy() to extract the value.
-    best_idx = int(tf.argmax(log_likelihoods, axis=0).numpy()[0])
+    best_idx = int(tf.argmax(log_likelihoods, axis=0).numpy())
     
     # Export the final parameters from the model.
     final_params = model.export_final_parameters()
@@ -259,14 +259,8 @@ def pre_tuning2(y, N, Model, parameter_guidance, param_grid, likelihood, is_prev
     for key, param in final_params.items():
         new_inits[key] = param[best_idx]
 
-    
 
-    
-    # new_inits = best_model.export_final_parameters()
-    # for key, param in new_inits.items():
-    #     new_inits[key] = param[0]
-    
-    return final_params
+    return new_inits
 
 
 def pre_tuning3(y, N, Model, parameter_guidance, param_grid, likelihood, is_prevalence=True, verbose=False):
