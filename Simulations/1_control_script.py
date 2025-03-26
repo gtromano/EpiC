@@ -16,7 +16,7 @@ from model import SIR
 from likelihoods import PAL
 from simulate import simulate
 from utils import plot_epidemic
-from epic import epic, epic_single_change, pre_tuning
+from epic import epic, epic_single_change
 
 def safe_run_one_scenario(params):
     """
@@ -88,22 +88,13 @@ def run_one_scenario(params):
     )
 
     # Define inner function to run a single change scenario
-    def run_single_change(parameter_guidance, thres, learning_rate, n_grad_steps, param_grid=None):
+    def run_single_change(parameter_guidance, thres, learning_rate, n_grad_steps):
         try:
-
-            if param_grid is not None:
-                alternative_inits = pre_tuning(my_data_y, N = N, Model = SIR,
-                                            parameter_guidance = parameter_guidance,
-                                            param_grid = param_grid,
-                                            likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=200))
-                my_SIR = lambda *args, **kwargs: SIR(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
-            else:
-                my_SIR = SIR
 
             out = epic_single_change(
                 y=my_data_y,
                 N=N,
-                Model = my_SIR, 
+                Model = SIR, 
                 parameter_guidance=parameter_guidance,
                 thres=thres,
                 likelihood=lambda: PAL(optimizer=lambda:  tf.keras.optimizers.Adam(learning_rate=learning_rate), n_grad_steps=n_grad_steps),
@@ -140,8 +131,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_qIF"],
         learning_rate=0.015,
-        n_grad_steps=8000,
-        param_grid={"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]}
+        n_grad_steps=8000
     )]
     
     bT_gF_pIF_qIF = [run_single_change(
@@ -149,8 +139,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_pIF_qIF"],
         learning_rate=0.05,
-        n_grad_steps=10000,
-        param_grid={"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]}
+        n_grad_steps=10000
     )]
     
     # Build the output DataFrame
@@ -255,7 +244,7 @@ def main():
                 "beta": [0.2, 0.1, 0.2, 0.3, 0.2],
                 "gamma": [0.2 / 1, 0.1 / 1.5, 0.2 / 1.5, 0.3 / 1.5, 0.2 / 2],
             },
-            grid={"q_I": [0.045, 0.11, 0.23, 0.475]},
+            grid={"q_I": [0.045, 0.11, 0.225, 0.475]},
             default_values={
                 "p_0I": 0.01,
                 "p_0R": 0.0,
@@ -283,6 +272,7 @@ def main():
 
     # Build a file name from the simulation parameters
     param_items = []
+    param_items.append(args.index)
     for col in scenario.index:
         # Convert parameter to a string and remove spaces
         param_items.append(f"{col}-{str(scenario[col]).replace(' ', '')}")
