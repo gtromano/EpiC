@@ -210,7 +210,13 @@ class SIR(CompartmentalModel):
             for key in parameter_guidance:
                 if key in ["q_I", "q_S", "q_R", "q_SI", "q_IR"]:
                     grid[key] = q_grid
-            if len(grid) == 0:
+
+            estimating_q = False
+            for key in grid:
+                if isinstance(param_to_optim[key], bool):
+                    estimating_q = True
+
+            if not estimating_q:
                 for key in parameter_guidance:
                     if key in ["p_0I", "p_0R"]:
                         grid[key] = q_grid

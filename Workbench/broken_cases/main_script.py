@@ -114,24 +114,9 @@ y_matrix = convert_infected_to_matrix(y)
 # plt.plot(y_matrix[:,0,1])
 # plt.show()
 
-# tick = time.time()
-# new_inits = pre_tuning2(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-#                               param_grid = "model_defaults",
-#                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-#                                                          n_grad_steps=200))
-# tock = time.time()
-# print(tock-tick)
-
-# tick = time.time()
-# new_inits = pre_tuning2(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-#                                param_grid = {"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]},
-#                                likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-#                                                          n_grad_steps=200))
-# tock = time.time()
-# print(tock-tick)
-
 parameters_guidance2 = parameters_guidance.copy()
-parameters_guidance2['q_I'] = 0.05
+# parameters_guidance2['p_0I'] = 0.01
+# parameters_guidance2['q_I'] = 0.05
 
 n_grad_steps = 1000
 tick = time.time()
@@ -146,101 +131,10 @@ tock = time.time()
 print(tock-tick)
 
 
-# tick = time.time()
-# learning_rate = 0.05
-# n_grad_steps = 1000
-# checkpoint = 1
-
-# change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
-#                                           N = N,
-#                                           Model = SIR, 
-#                                           parameter_guidance = parameters_guidance, 
-#                                           thres = np.Inf, 
-#                                           likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
-#                                                                    n_grad_steps = n_grad_steps))
-  
-# tock = time.time()
-# print(tock-tick)
-
 plt.figure()
 plt.plot(cusum)
 plt.show()
 
-# plt.figure()
-# plt.plot(loss[:,10], color = "red")
-# plt.plot(loss[:,0], color = "blue")
-# plt.plot(loss[:,199], color = "green")
-# plt.show()
-
-
-# does work: 0.05
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.05, 0.1, 0.5]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-                                                         n_grad_steps=200))
-
-# does not work: 0.81, 0.27
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.03, 0.09, 0.27, 0.81]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-                                                         n_grad_steps=200))
-
-# does not work: 0.64
-# does work: 0.04
-# does work: 0.04
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-                                                         n_grad_steps=200))
-# does work: 0.055
-# does work: 0.045
-# does work: 0.045
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.02, 0.045, 0.055, 0.08, 0.16, 0.32, 0.64]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-                                                         n_grad_steps=200))
-
-tick = time.time()
-alternative_inits = pre_tuning(y_matrix, N = N, Model = SIR, parameter_guidance = parameters_guidance,
-                               param_grid = {"q_I": [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]},
-                               likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=learning_rate),
-                                                         n_grad_steps=200))
-tock = time.time()
-print(tock-tick)
-
-
-
-
-# alternative_inits = {
-#     "beta": tf.exp(params_history["beta"][index[0], 0, 1]).numpy(),
-#     "gamma": 1.0/np.exp(1),
-#     "q_S": 0.1,
-#     "q_I": 0.1,
-#     "q_R": 0.1,
-#     "q_SI": 0.1,
-#     "q_IR": 0.1,
-#     "p_0I": 1/100,
-#     "p_0R": 1/100
-# }
-
-n_grad_steps = 10000
-tick = time.time()
-change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
-                                          N = N,
-                                          Model = lambda *args, **kwargs: SIR(*args, **kwargs, optimisation_parameters_inits = alternative_inits), 
-                                          parameter_guidance = parameters_guidance, 
-                                          thres = np.Inf, 
-                                          likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
-                                                                   n_grad_steps = n_grad_steps))
-tock = time.time()
-print(tock-tick)
-  
-tock = time.time()
-print(tock-tick)
-
-plt.figure()
-plt.plot(cusum)
-plt.show()
 
 plt.figure()
 plt.plot(loss[:,10], color = "red")
