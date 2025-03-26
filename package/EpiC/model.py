@@ -4,7 +4,7 @@ import itertools
 
 
 # parent model class
-class Model():
+class ModelGeneric():
     '''
     params is the dictionary of all the model parameters. 
     Those are accessed through some keys, that will be stored in lists according to the 
@@ -74,7 +74,7 @@ class Model():
             self.params[key] = self.params[key][index_hat,...] # A[1:2,...] = A[1:2]
 
 
-class CompartmentalModel(Model):
+class CompartmentalModel(ModelGeneric):
 
     '''
 
@@ -203,12 +203,19 @@ class SIR(CompartmentalModel):
         param_to_optim = parameter_guidance.copy()
 
         if grid == "model_defaults":
-            grid = {
-                "q_I": [0.01, 0.05, 0.1, 0.5],  # temporary
-                "p_0R": [0.0, 0.1],             # temporary
-                "q_R": 0.1,                     # temporary
-                "gamma": 2.0 / np.exp(1)         # temporary
-            }
+            q_grid = ([x / 100 for x in range(0, 11)] + 
+                        [x / 100 for x in range(12, 21, 2)] + 
+                        [x / 100 for x in range(25, 61, 5)])
+            grid = {}
+            for key in parameter_guidance:
+                if key in ["q_I", "q_S", "q_R", "q_SI", "q_IR"]:
+                    grid[key] = q_grid
+            if len(grid) == 0:
+                for key in parameter_guidance:
+                    if key in ["p_0I", "p_0R"]:
+                        grid[key] = q_grid
+
+
 
         # Update grid and parameter guidance as needed
         for key in parameter_guidance:
@@ -222,28 +229,6 @@ class SIR(CompartmentalModel):
             if not param_to_optim[key] and key in grid.keys():
                 if isinstance(grid[key], Iterable):
                     param_to_optim[key] = 0.0
-
-        # Ensure all grid values are lists (iterable)
-        for key in grid.keys():
-            if not isinstance(grid[key], Iterable):
-                grid[key] = [grid[key]]
-        
-        # HOPEFULLY OBSOLETE, REPLACED BY AI, WE'RE GOING TO DIE
-        # # Generate all combinations of parameter values
-        # param_names = list(grid.keys())
-
-        # param_combinations = list(zip(*itertools.product(*grid.values())))
-
-        
-        # for key, value in zip(param_names, param_combinations):
-        #     if key == "beta" or key == "gamma":
-        #         grid[key] = tf.math.log(tf.convert_to_tensor(value, dtype = tf.float32))
-        #     elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
-        #         grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
-        #     elif key == "p_0I" or key == "p_0R":
-        #         grid[key] = logit(tf.convert_to_tensor(value, dtype = tf.float32))
-        #     else:
-        #         raise KeyError("Some parameters are not allowed in SIR.")    
 
         # Create a list of parameter names and a corresponding list of TensorFlow constants
         param_names = list(grid.keys())
