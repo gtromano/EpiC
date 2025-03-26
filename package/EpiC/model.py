@@ -440,6 +440,69 @@ class SEIR(CompartmentalModel):
             # here we are in the estimation case
             self.__init_unknown_parameters()
 
+    def init_tuning_procedure(grid, parameter_guidance):
+        param_to_optim = parameter_guidance.copy()
+
+        if grid == "model_defaults":
+            q_grid = ([x / 100 for x in range(0, 11)] + 
+                        [x / 100 for x in range(12, 21, 2)] + 
+                        [x / 100 for x in range(25, 61, 5)])
+            grid = {}
+            for key in parameter_guidance:
+                if key in ["q_S", "q_E", "q_I", "q_R", "q_SE", "q_EI", "q_IR"]:
+                    grid[key] = q_grid
+
+            estimating_q = False
+            for key in grid:
+                if isinstance(param_to_optim[key], bool):
+                    estimating_q = True
+
+            if not estimating_q:
+                for key in parameter_guidance:
+                    if key in ["p_0I", "p_0R", "p_0E"]:
+                        grid[key] = q_grid
+
+
+
+        # Update grid and parameter guidance as needed
+        for key in parameter_guidance:
+            if not isinstance(param_to_optim[key], bool):
+                grid[key] = param_to_optim[key]
+
+            # The ones that change need to be set to False
+            if param_to_optim[key]:
+                param_to_optim[key] = False
+
+            if not param_to_optim[key] and key in grid.keys():
+                if isinstance(grid[key], Iterable):
+                    param_to_optim[key] = 0.0
+
+        # Create a list of parameter names and a corresponding list of TensorFlow constants
+        param_names = list(grid.keys())
+        tensor_list = [tf.constant(grid[key], dtype=tf.float32) for key in param_names]
+
+        # Use tf.meshgrid to generate a grid of combinations, with 'ij' indexing for proper ordering
+        meshes = tf.meshgrid(*tensor_list, indexing="ij")
+
+        # Flatten each mesh into a 1-D tensor and stack them so each row is a parameter combination
+        flat_meshes = [tf.reshape(m, [-1]) for m in meshes]
+        param_combinations_tensor = tf.stack(flat_meshes, axis=1)
+
+        # Convert the parameter combinations using native TensorFlow functions
+        # We'll create a new dictionary to store the transformed grid values
+        new_grid = {}
+        for i, key in enumerate(param_names):
+            values = param_combinations_tensor[:, i]
+            if key == "beta" or key == "rho" or key == "gamma":
+                new_grid[key] = tf.math.log(values)
+            elif key in ["q_S", "q_E", "q_I", "q_R", "q_SE", "q_EI", "q_IR"]:
+                new_grid[key] = logit(values)
+            elif key in ["p_0I", "p_0R", "p_0E"]:
+                new_grid[key] = logit(values)
+            else:
+                raise KeyError("Some parameters are not allowed in SEIR.")
+
+        return new_grid, param_to_optim
 
     def __known_params_init(self):
         for key in self.known_par_keys:

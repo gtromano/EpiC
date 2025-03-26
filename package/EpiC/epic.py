@@ -39,17 +39,26 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     return cusum, loss, params_history, log_likelihoods
 
 
-def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, first_iter=None, stop_at_first_change=False, verbose=False):
+def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", first_iter=None, stop_at_first_change=False, verbose=False):
 
     if first_iter is None:
         first_iter = win_size
 
     T = tf.shape(y)[0]
 
+    if pre_tuning_grid is not None:
+        alternative_inits = pre_tuning(y, N = N, Model = Model,
+                                parameter_guidance = parameter_guidance,
+                                param_grid = pre_tuning_grid,
+                                likelihood = likelihood)
+    
+        ModelWithInits = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
+    else:
+        ModelWithInits = Model
+
+    model = ModelWithInits(parameter_guidance, N, None, is_prevalence=is_prevalence)
+
     tau  = []
-
-    model = Model(parameter_guidance, N, None, is_prevalence=is_prevalence)
-
     left_window = 0
     right_window = min(first_iter, T)
 
@@ -112,7 +121,7 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
     return tau, model
 
 
-def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, verbose=False, pre_tuning_grid="model_defaults"):
+def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", verbose=False):
 
     T = tf.shape(y)[0]
 

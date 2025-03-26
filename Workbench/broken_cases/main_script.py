@@ -120,6 +120,20 @@ parameters_guidance2 = parameters_guidance.copy()
 
 n_grad_steps = 1000
 tick = time.time()
+aaaaa = epic(y_matrix,
+                                          N = N,
+                                          Model = SIR, 
+                                          parameter_guidance = parameters_guidance2, 
+                                          thres = np.Inf,
+                                          win_size = 50,
+                                          likelihood = lambda *args, **kwargs: PAL(*args, **kwargs, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate = learning_rate), 
+                                                                   n_grad_steps = n_grad_steps))
+tock = time.time()
+print(tock-tick)
+
+
+n_grad_steps = 1000
+tick = time.time()
 change, model, cusum, loss, params_history, log_likelihoods = epic_single_change(y_matrix,
                                           N = N,
                                           Model = SIR, 
