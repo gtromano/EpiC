@@ -272,7 +272,7 @@ def main():
 
     # Build a file name from the simulation parameters
     param_items = []
-    param_items.append(args.index)
+    param_items.append(str(args.index))
     for col in scenario.index:
         # Convert parameter to a string and remove spaces
         param_items.append(f"{col}-{str(scenario[col]).replace(' ', '')}")
