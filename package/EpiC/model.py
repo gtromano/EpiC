@@ -470,7 +470,7 @@ class SEIR(CompartmentalModel):
                 grid[key] = param_to_optim[key]
 
             # The ones that change need to be set to False
-            if param_to_optim[key]:
+            if param_to_optim[key] == True:
                 param_to_optim[key] = False
 
             if not param_to_optim[key] and key in grid.keys():

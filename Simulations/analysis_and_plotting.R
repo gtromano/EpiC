@@ -94,10 +94,10 @@ u <- nrow(zoom)
 for (i in l:u) {
   par(mfrow=c(2, 1))
   zoom[i, ]$cusum[[1]] |> plot(main = i)
+  text(x = 150, y = max(zoom[i, ]$cusum[[1]] - 10), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 3))) |> reduce (paste))
   zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
   # add an annotation on the plot
   text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 100), paste("beta", zoom[i, ]$beta, "gamma", zoom[i, ]$gamma, "qi", zoom[i, ]$q_I))
-  text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 1000), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 3))) |> reduce (paste))
 }
 
 
