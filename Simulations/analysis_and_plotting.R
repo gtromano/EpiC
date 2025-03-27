@@ -22,7 +22,7 @@ edited <- tot_res |> mutate(
   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
   pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
-  qI_est = map_dbl(est_model_p, \(p) p$q_I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I),
   epsilon_beta = abs(beta - beta_est),
   epsilon_gamma = abs(gamma - gamma_est),
   epsilon_qI = abs(q_I - qI_est),
@@ -111,6 +111,44 @@ for (i in 1:nrow(to_save)) {
   write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/adam0.05_0.9/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
 }
 
+
+# grouping them based on the beta error 
+zoom <- edited |> filter(
+  abs(epsilon_beta) > 0.1) |>
+  arrange(abs(epsilon_beta))
+
+zoom |> group_by(configuration) |> summarise(n = n())
+
+l = 1
+u <- nrow(zoom)
+
+for (i in l:u) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  text(x = 150, y = max(zoom[i, ]$cusum[[1]] - 10), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 3))) |> reduce (paste))
+  zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
+  # add an annotation on the plot
+  text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 100), paste("beta", zoom[i, ]$beta, "gamma", zoom[i, ]$gamma, "qi", zoom[i, ]$q_I))
+}
+
+# grouping them based on the gamma error 
+zoom <- edited |> filter(
+  abs(epsilon_p_0I) > 0.01) |>
+  arrange(abs(epsilon_p_0I))
+
+zoom |> group_by(configuration) |> summarise(n = n())
+
+l = 1
+u <- nrow(zoom)
+
+for (i in l:u) {
+  par(mfrow=c(2, 1))
+  zoom[i, ]$cusum[[1]] |> plot(main = i)
+  text(x = 150, y = max(zoom[i, ]$cusum[[1]] - 10), map2(names(zoom[i, ]$est_model_p[[1]]), zoom[i, ]$est_model_p[[1]], ~ paste(.x, round(.y, 3))) |> reduce (paste))
+  zoom[i, ]$y_m[[1]] |> plot(main = zoom[i, ]$configuration)
+  # add an annotation on the plot
+  text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 100), paste("beta", zoom[i, ]$beta, "gamma", zoom[i, ]$gamma, "qi", zoom[i, ]$q_I))
+}
 
   
 ##### ANALYSIS OF 3 - MULTIPLE CHANGES IN BETA ######
