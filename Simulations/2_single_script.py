@@ -193,21 +193,21 @@ def run_one_scenario(params):
     return out_formatted
 
 def main():
-    # parser = argparse.ArgumentParser(description="Run a single simulation scenario.")
-    # parser.add_argument("--index", type=int, required=True, help="Index of simulation to run (0-indexed)")
-    # parser.add_argument("--output_dir", type=str, default="temp_simulations", help="Directory to save simulation pickle")
-    # args = parser.parse_args()
+    parser = argparse.ArgumentParser(description="Run a single simulation scenario.")
+    parser.add_argument("--index", type=int, required=True, help="Index of simulation to run (0-indexed)")
+    parser.add_argument("--output_dir", type=str, default="temp_simulations", help="Directory to save simulation pickle")
+    args = parser.parse_args()
 
     # Generate simulation table with your default parameters.
     REPS = 30
     sims_table = generate_table(
             reps=REPS,
             combined_grid={
-                "beta": [0.2],
+                "beta": [0.2],control
                 "gamma": [0.2 / 1.5],
             },
             grid={"N": [1e5, 1e6]},
-            change_params = {
+            change_params = {control
                 "delta_b" : [-0.1, -0.05, -0.03, -0.01, 0.01, 0.03, 0.05, 0.1],
                 "delta_g" : [0], 
                 "cpts" :[25, 75]
