@@ -1,0 +1,101 @@
+> zoom <- edited |> 
++   filter(configuration == "bT") |>
++   arrange(-abs(epsilon_beta))
+> sum(zoom$epsilon_beta > 0.01)
+[1] 5
+> zoom <- edited |> 
++   filter(configuration == "bT") |>
++   arrange(-max_cusum)
+> sum(zoom$max_cusum > 10)
+[1] 4
+> zoom <- edited |> 
++   filter(configuration == "bT") |>
++   arrange(min_cusum)
+> sum(zoom$min_cusum < -1)
+[1] 3
+
+
+> # grouping them based on the beta error 
+> zoom <- edited |> 
++   filter(configuration == "bT_gF") |>
++   arrange(-abs(epsilon_beta))
+> sum(zoom$epsilon_beta > 0.05)
+[1] 5
+> # grouping them based on the beta error 
+> zoom <- edited |> 
++   filter(configuration == "bT_gF") |>
++   arrange(-abs(epsilon_gamma))
+> sum(zoom$epsilon_gamma > 0.05)
+[1] 5
+> zoom <- edited |> 
++   filter(configuration == "bT_gF") |>
++   arrange(-max_cusum)
+> sum(zoom$max_cusum > 10)
+[1] 6
+> zoom <- edited |> 
++   filter(configuration == "bT_gF") |>
++   arrange(min_cusum)
+> sum(zoom$min_cusum < -1.5)
+[1] 2
+
+
+> # grouping them based on the beta error 
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_qIF") |>
++   arrange(-abs(epsilon_beta))
+> sum(zoom$epsilon_beta > 0.06)
+[1] 3
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_qIF") |>
++   arrange(-abs(epsilon_gamma))
+> sum(zoom$epsilon_gamma > 0.05)
+[1] 5
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_qIF") |>
++   arrange(-abs(epsilon_qI))
+> sum(zoom$epsilon_qI > 0.035)
+[1] 0
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_qIF") |>
++   arrange(-max_cusum)
+> sum(zoom$max_cusum > 10)
+[1] 6
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_qIF") |>
++   arrange(min_cusum)
+> sum(zoom$min_cusum < -1.5)
+[1] 0
+
+
+
+> # grouping them based on the beta error 
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(-abs(epsilon_beta))
+> sum(zoom$epsilon_beta > 0.13)
+[1] 5
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(-abs(epsilon_gamma))
+> sum(zoom$epsilon_gamma > 0.18)
+[1] 3
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(-abs(epsilon_qI))
+> sum(zoom$epsilon_qI > 0.17)
+[1] 0
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(-abs(epsilon_p_0I))
+> sum(zoom$epsilon_p_0I > 0.17)
+[1] 0
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(-max_cusum)
+> sum(zoom$max_cusum > 10)
+[1] 2
+> zoom <- edited |> 
++   filter(configuration == "bT_gF_pIF_qIF") |>
++   arrange(min_cusum)
+> sum(zoom$min_cusum < -1)
+[1] 7

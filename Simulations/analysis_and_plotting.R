@@ -11,13 +11,14 @@ library(cowplot)
 library(reticulate)
 use_python(".venv/bin/python")
 pd <- import("pandas")
-pickle_data <- pd$read_pickle("Simulations/outputs/1_control_outputs.pkl")
+pickle_data <- pd$read_pickle("Simulations/outputs/1_control_outputs_medium_iterations.pkl")
 tot_res <- tibble(pickle_data)
 
 
 # Unnest cp_est column and create a detected flag
 edited <- tot_res |> mutate(
   max_cusum = map_dbl(cusum, max),
+  min_cusum = map_dbl(cusum, min),
   beta_est = map_dbl(est_model_p, \(p) p$beta),
   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
   gamma_est = map_dbl(est_model_p, \(p) p$gamma),
@@ -150,6 +151,300 @@ for (i in l:u) {
   text(x = 150, y = max(zoom[i, ]$y_m[[1]] - 100), paste("beta", zoom[i, ]$beta, "gamma", zoom[i, ]$gamma, "qi", zoom[i, ]$q_I))
 }
 
+
+# Florian's analysis
+
+# grouping them based on the beta error 
+zoom <- edited |> 
+  filter(configuration == "bT") |>
+  arrange(-abs(epsilon_beta))
+
+sum(zoom$epsilon_beta > 0.01)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_beta > 0.01), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+zoom <- edited |> 
+  filter(configuration == "bT") |>
+  arrange(-max_cusum)
+
+sum(zoom$max_cusum > 10)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$max_cusum > 10), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_LargeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+zoom <- edited |> 
+  filter(configuration == "bT") |>
+  arrange(min_cusum)
+
+sum(zoom$min_cusum < -1)
+
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$min_cusum < -1), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_NegativeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+## gamma
+
+# grouping them based on the beta error 
+zoom <- edited |> 
+  filter(configuration == "bT_gF") |>
+  arrange(-abs(epsilon_beta))
+
+sum(zoom$epsilon_beta > 0.05)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_beta > 0.05), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+# grouping them based on the beta error 
+zoom <- edited |> 
+  filter(configuration == "bT_gF") |>
+  arrange(-abs(epsilon_gamma))
+
+sum(zoom$epsilon_gamma > 0.05)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_gamma > 0.05), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF") |>
+  arrange(-max_cusum)
+
+sum(zoom$max_cusum > 10)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$max_cusum > 10), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_LargeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF") |>
+  arrange(min_cusum)
+
+sum(zoom$min_cusum < -1.5)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$min_cusum < -1.5), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_NegativeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+## bT_gF_qIF
+
+# grouping them based on the beta error 
+zoom <- edited |> 
+  filter(configuration == "bT_gF_qIF") |>
+  arrange(-abs(epsilon_beta))
+
+sum(zoom$epsilon_beta > 0.06)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_beta > 0.06), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_qIF") |>
+  arrange(-abs(epsilon_gamma))
+
+sum(zoom$epsilon_gamma > 0.05)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_gamma > 0.05), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_qIF") |>
+  arrange(-abs(epsilon_qI))
+
+sum(zoom$epsilon_qI > 0.035)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_qI > 0.035), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_qIF") |>
+  arrange(-max_cusum)
+
+sum(zoom$max_cusum > 10)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$max_cusum > 10), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_qIF_LargeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_qIF") |>
+  arrange(min_cusum)
+
+sum(zoom$min_cusum < -1.5)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$min_cusum < -1.5), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_qIF_NegativeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+## bT_gF_pIF_qIF
+
+# grouping them based on the beta error 
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(-abs(epsilon_beta))
+
+sum(zoom$epsilon_beta > 0.13)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_beta > 0.13), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(-abs(epsilon_gamma))
+
+sum(zoom$epsilon_gamma > 0.18)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_gamma > 0.18), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(-abs(epsilon_qI))
+
+sum(zoom$epsilon_qI > 0.17)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_qI > 0.17), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(-abs(epsilon_p_0I))
+
+sum(zoom$epsilon_p_0I > 0.17)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$epsilon_p_0I > 0.17), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_ParamEstimate/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(-max_cusum)
+
+sum(zoom$max_cusum > 10)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$max_cusum > 10), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_LargeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
+
+
+zoom <- edited |> 
+  filter(configuration == "bT_gF_pIF_qIF") |>
+  arrange(min_cusum)
+
+sum(zoom$min_cusum < -1)
+
+# save the zoomed cases to a separate r file
+to_save <- zoom[1:sum(zoom$min_cusum < -1.5), ]
+
+for (i in 1:nrow(to_save)) {
+  # save the zoomed cases to a csv file
+  z <- to_save[i, ]
+  write.csv(z$y_m[[1]], file = paste("Workbench/broken_cases/bT_gF_pIF_qIF_NegativeCUSUM/", z$reps, "beta", z$beta, "gamma", z$gamma, "qI", z$q_I, "p0I", z$p_0I, "N", z$N, "conf", z$configuration,".csv", sep = "_"))
+}
   
 ##### ANALYSIS OF 3 - MULTIPLE CHANGES IN BETA ######
 
