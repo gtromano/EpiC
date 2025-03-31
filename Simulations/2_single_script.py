@@ -203,11 +203,11 @@ def main():
     sims_table = generate_table(
             reps=REPS,
             combined_grid={
-                "beta": [0.2],control
+                "beta": [0.2],
                 "gamma": [0.2 / 1.5],
             },
             grid={"N": [1e5, 1e6]},
-            change_params = {control
+            change_params = {
                 "delta_b" : [-0.1, -0.05, -0.03, -0.01, 0.01, 0.03, 0.05, 0.1],
                 "delta_g" : [0], 
                 "cpts" :[25, 75]
