@@ -115,7 +115,7 @@ def run_one_scenario(params):
          "gamma": gamma, "beta": True},
         thres=thresholds["bT"],
         learning_rate=0.01,
-        n_grad_steps=2000
+        n_grad_steps=1000
     )]
     
     bT_gF = [run_single_change(
@@ -123,7 +123,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF"],
         learning_rate=0.01,
-        n_grad_steps=3000
+        n_grad_steps=1500
     )]
     
     bT_gF_qIF = [run_single_change(
@@ -131,7 +131,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_qIF"],
         learning_rate=0.015,
-        n_grad_steps=8000
+        n_grad_steps=4000
     )]
     
     bT_gF_pIF_qIF = [run_single_change(
@@ -139,7 +139,7 @@ def run_one_scenario(params):
          "gamma": False, "beta": True},
         thres=thresholds["bT_gF_pIF_qIF"],
         learning_rate=0.05,
-        n_grad_steps=10000
+        n_grad_steps=5000
     )]
     
     # Build the output DataFrame
