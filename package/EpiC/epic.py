@@ -50,7 +50,8 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
         alternative_inits = pre_tuning(y, N = N, Model = Model,
                                 parameter_guidance = parameter_guidance,
                                 param_grid = pre_tuning_grid,
-                                likelihood = likelihood)
+                                likelihood = likelihood,
+                		is_prevalence = is_prevalence)
     
         ModelWithInits = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
     else:
@@ -132,7 +133,8 @@ def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_pr
         alternative_inits = pre_tuning(y, N = N, Model = Model,
                                 parameter_guidance = parameter_guidance,
                                 param_grid = pre_tuning_grid,
-                                likelihood = likelihood)
+                                likelihood = likelihood,
+                		is_prevalence = is_prevalence)
     
         ModelWithInits = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
     else:
@@ -271,18 +273,18 @@ if __name__ == "__main__":
 	# plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	# change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
-	# 					N = pop_size, 
-	# 					Model = SIR, 
-	# 					parameter_guidance = parameters_guidance, 
-	# 					thres = 20, 
-	# 					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
+	change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
+						N = pop_size, 
+						Model = SIR, 
+						parameter_guidance = parameters_guidance, 
+						thres = 20, 
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05)))
 
 
-	# out_params = model.export_final_parameters()
+	out_params = model.export_final_parameters()
     
-	# for key in out_params.keys():
-	# 	print("We have "+key+" to "+str(out_params[key]))
+	for key in out_params.keys():
+		print("We have "+key+" to "+str(out_params[key]))
 
 	plt.plot(X_change[:,0,0], color = "green", label = "S")
 	plt.plot(X_change[:,0,1], color = "red",   label = "I")
@@ -291,18 +293,18 @@ if __name__ == "__main__":
 	plt.show()
 
 	# TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model, cus, loss, log_likelihoods = pre_tuning(Y_change, 
-						N = pop_size, 
-						Model = SIR, 
-						parameter_guidance = parameters_guidance, 
-                        qi = [0.01, 0.05, 0.1, 0.5],
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01), n_grad_steps=300))
+	# change, model, cus, loss, log_likelihoods = pre_tuning(Y_change, 
+	# 					N = pop_size, 
+	# 					Model = SIR, 
+	# 					parameter_guidance = parameters_guidance, 
+        #                 qi = [0.01, 0.05, 0.1, 0.5],
+	# 					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01), n_grad_steps=300))
 
 
-	out_params = model.export_final_parameters()
+	# out_params = model.export_final_parameters()
     
-	for key in out_params.keys():
-		print("We have "+key+" to "+str(out_params[key]))    
+	# for key in out_params.keys():
+	# 	print("We have "+key+" to "+str(out_params[key]))    
     
 #     change, model, stopping_t = epic(Y_change, 
 #                                      N =100000,
