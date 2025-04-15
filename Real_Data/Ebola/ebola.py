@@ -60,6 +60,63 @@ Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 #   "beta"  : True   # beta are changing, so both True
 # }
 
+
+#### THRESHOLD TUNING
+
+# from tqdm import tqdm
+
+def one_run(i):
+	simulation_param = {
+			"p_0E"  : 2.53e-05,
+			"p_0I"  : 0.0,
+			"p_0R"  : 0.0,
+			"q_SE"  : 0.0,
+			"q_EI"  : 0.015,
+			"q_IR"  : 0.013,
+			"gamma" : 0.17,
+			"rho"   : 0.08, 
+			"beta"  : 0.399
+			}
+	
+	  
+	X_matrix, Y_matrix = simulate(Model = SEIR, parameters_guidance = simulation_param, 
+					change_param_values = { }, 
+					cpts = [], T = 140, N = N, is_prevalence = False)
+	
+
+	parameters_guidance = {
+			"p_0E"  : 2.53e-05,
+			"p_0I"  : 0.0,
+			"p_0R"  : 0.0,
+			"q_SE"  : 0.0,
+			"q_EI"  : False,
+			"q_IR"  : False,
+			"gamma" : False,  # both gamma and
+			"rho"   : False, 
+			"beta"  : True   # beta are changing, so both True
+		}
+					
+	tau, model, cusum, loss, params_history, log_likelihoods =  epic_single_change(Y_matrix, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+                                        },
+					thres = np.Inf, 
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 500, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05)))
+
+	print(max(cusum.numpy()))
+
+	return max(cusum.numpy())
+
+from tqdm import tqdm
+multiple_runs = [one_run(i) for i in tqdm(range(10))]
+mc_thres = np.quantile(multiple_runs, q = 0.99)
+
+
 parameters_guidance = {
         "p_0E"  : False,
         "p_0I"  : 0.0,
@@ -78,17 +135,19 @@ parameters_guidance = {
 #  'q_SE': array([0.00054976], dtype=float32), 'q_EI': array([0.01430308], dtype=float32), 'q_IR': array([0.01158308], dtype=float32), 
 #  'rho': 0.08395213}
 
-change, model = epic(Y_change, 
-			N, 
-			Model = SEIR,
-			is_prevalence=False,
-			parameter_guidance = parameters_guidance, 
-			pre_tuning_grid={
-				"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-				"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-				"p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
-			},
-			thres = 12, win_size=40, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 4000), verbose=True)
+# change, model = epic(Y_change, 
+# 			N, 
+# 			Model = SEIR,
+# 			is_prevalence=False,
+# 			parameter_guidance = parameters_guidance, 
+# 			pre_tuning_grid={
+# 				"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+# 				"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+# 				#"p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
+# 			},
+# 			thres = 20, win_size=50, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 4000), verbose=True)
+
+# parameters = model.export_final_parameters()
 
 # default single change call
 # tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
@@ -99,18 +158,18 @@ change, model = epic(Y_change,
 # 					thres = 11, 
 # 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 4000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
 
-# tau_1, model_1, cusum_1, loss_1, params_history_1, log_likelihoods_1 = epic_single_change(Y_change, 
-# 					N = N, 
-# 					Model = SEIR, 
-# 					is_prevalence=False,
-# 					parameter_guidance = parameters_guidance,
-# 					pre_tuning_grid={
-# 						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-# 						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-# 					        "p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
-#                                         },
-# 					thres = 11, 
-# 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
+tau_1, model_1, cusum_1, loss_1, params_history_1, log_likelihoods_1 = epic_single_change(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+					        "p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
+                                        },
+					thres = np.Inf, 
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
 # parameters = model_1.export_final_parameters()
@@ -250,3 +309,6 @@ for i in range(10):
 # print("gamma est:", out_params['gamma'])
 # print("rho est:", out_params['rho'])
 # plot_epidemic(Y_change[:, 0, 1, 2], change).show()
+
+
+
