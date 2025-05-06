@@ -63,7 +63,6 @@ Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 
 #### THRESHOLD TUNING
 
-# from tqdm import tqdm
 
 def one_run(i):
 	simulation_param = {
@@ -113,9 +112,19 @@ def one_run(i):
 	return max(cusum.numpy())
 
 from tqdm import tqdm
-multiple_runs = [one_run(i) for i in tqdm(range(10))]
+multiple_runs = [one_run(i) for i in tqdm(range(100))]
 mc_thres = np.quantile(multiple_runs, q = 0.99)
 
+
+import pickle
+
+# Save mc_thres to a file
+with open("Real_Data/Ebola/mc_thres.pkl", "wb") as f:
+    pickle.dump((mc_thres, multiple_runs), f)
+
+with open("Real_Data/Ebola/mc_thres.pkl", "rb") as f:
+    mc_thres, multiple_runs = pickle.load(f)
+print(mc_thres)
 
 parameters_guidance = {
         "p_0E"  : False,
