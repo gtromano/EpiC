@@ -64,7 +64,7 @@ Y_change = tf.convert_to_tensor(y, dtype = tf.float32)
 
 #### THRESHOLD TUNING
 
-threshold_tuning = True
+threshold_tuning = False
 
 if threshold_tuning:
 
@@ -183,88 +183,89 @@ tau_1, model_1, cusum_1, loss_1, params_history_1, log_likelihoods_1 = epic_sing
 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
-# parameters = model_1.export_final_parameters()
+print(model_1.export_final_parameters())
 
 
-# parameters_guidance = {
-#         "p_0E"  : 1/N,
-#         "p_0I"  : 0.0,
-#         "p_0R"  : 0.0,
-#         "q_SE"  : 0.0,
-#         "q_EI"  : False,
-#         "q_IR"  : False,
-#         "gamma" : False,  # both gamma and
-#         "rho"   : False, 
-#         "beta"  : True   # beta are changing, so both True
-#     }
-
-# tau_2, model_2, cusum_2, loss_2, params_history_2, log_likelihoods_2 = epic_single_change(Y_change, 
-# 					N = N, 
-# 					Model = SEIR, 
-# 					is_prevalence=False,
-# 					parameter_guidance = parameters_guidance,
-# 					pre_tuning_grid={
-# 						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-# 						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
-#                                         },
-# 					thres = mc_thres, 
-# 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 5000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
-
-
-# parameters = model_2.export_final_parameters()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-parameters_sim = {
-        "p_0E"  : parameters["p_0E"][0],
+parameters_guidance = {
+        "p_0E"  : 1/N,
         "p_0I"  : 0.0,
         "p_0R"  : 0.0,
         "q_SE"  : 0.0,
-        "q_EI"  : parameters["q_EI"][0],
-        "q_IR"  : parameters["q_IR"][0],
-        "gamma" : parameters["gamma"],  # both gamma and
-        "rho"   : parameters["rho"], 
+        "q_EI"  : False,
+        "q_IR"  : False,
+        "gamma" : False,  # both gamma and
+        "rho"   : False, 
         "beta"  : True   # beta are changing, so both True
-}
+    }
 
-changing_params_sim = {
-	"beta"  : parameters["beta"]
-}
+tau_2, model_2, cusum_2, loss_2, params_history_2, log_likelihoods_2 = epic_single_change(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
+                                        },
+					thres = mc_thres, 
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 5000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
-model = SEIR(parameters_guidance = parameters_sim, N = N, change_param_values = changing_params_sim, is_prevalence=False)
+
+print(model_2.export_final_parameters())
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# parameters_sim = {
+#         "p_0E"  : parameters["p_0E"][0],
+#         "p_0I"  : 0.0,
+#         "p_0R"  : 0.0,
+#         "q_SE"  : 0.0,
+#         "q_EI"  : parameters["q_EI"][0],
+#         "q_IR"  : parameters["q_IR"][0],
+#         "gamma" : parameters["gamma"],  # both gamma and
+#         "rho"   : parameters["rho"], 
+#         "beta"  : True   # beta are changing, so both True
+# }
+
+# changing_params_sim = {
+# 	"beta"  : parameters["beta"]
+# }
+
+# model = SEIR(parameters_guidance = parameters_sim, N = N, change_param_values = changing_params_sim, is_prevalence=False)
     
-# initializing the simulation changepoint tensor
-cpts = tf.expand_dims(change, axis = 0)
+# # initializing the simulation changepoint tensor
+# cpts = tf.expand_dims(change, axis = 0)
 
-my_likelihood = PAL(is_prevalence=False)
+# my_likelihood = PAL(is_prevalence=False)
 
-print(my_likelihood.evaluate(model, Y_change, cpts))
+# print(my_likelihood.evaluate(model, Y_change, cpts))
 
-plt.plot(Y_change[:,0,1,2], color = "red")
+# plt.plot(Y_change[:,0,1,2], color = "red")
 
-for i in range(10):
+# for i in range(10):
 
-	X_change_incidence, Y_change_incidence = simulate(
-		Model = SEIR,
-		parameters_guidance = parameters_sim,
-		change_param_values=changing_params_sim,
-		is_prevalence= False,
-		cpts=cpts[0],
-		T = T,
-		N = N)    
+# 	X_change_incidence, Y_change_incidence = simulate(
+# 		Model = SEIR,
+# 		parameters_guidance = parameters_sim,
+# 		change_param_values=changing_params_sim,
+# 		is_prevalence= False,
+# 		cpts=cpts[0],
+# 		T = T,
+# 		N = N)    
 	
-	plt.plot(Y_change_incidence[:,0,1,2], color = "blue", alpha = 0.1)
+# 	plt.plot(Y_change_incidence[:,0,1,2], color = "blue", alpha = 0.1)
 # my_cusum_df = pd.DataFrame({"t" : range(139), "y": y[:, 0, 1, 2],  "cusum" : cusum.numpy()})
 
 # {
