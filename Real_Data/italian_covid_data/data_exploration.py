@@ -47,6 +47,40 @@ fig = px.line(milan, x='data', y='nuovi_positivi',
               title=f'Daily New COVID-19 Cases in {province_name}')
 fig.show()
 
+#### weekly data #####
+
+# Set datetime index for resampling
+lomb.set_index('data', inplace=True)
+milan.set_index('data', inplace=True)
+
+# Weekly aggregation: sum new cases for each week
+weekly_lomb = lomb.resample('W').sum(numeric_only=True)[['nuovi_positivi']]
+weekly_lomb.reset_index(inplace=True)
+
+weekly_milan = milan.resample('W').sum(numeric_only=True)[['nuovi_positivi']]
+weekly_milan.reset_index(inplace=True)
+
+# Plot weekly aggregated new cases for region
+fig_region_weekly = px.line(
+    weekly_lomb,
+    x='data',
+    y='nuovi_positivi',
+    title=f'Weekly New COVID-19 Cases in {region_name}',
+    labels={'data': 'Week', 'nuovi_positivi': 'New Cases (Weekly)'}
+)
+fig_region_weekly.show()
+
+# Plot weekly aggregated new cases for province
+fig_province_weekly = px.line(
+    weekly_milan,
+    x='data',
+    y='nuovi_positivi',
+    title=f'Weekly New COVID-19 Cases in {province_name}',
+    labels={'data': 'Week', 'nuovi_positivi': 'New Cases (Weekly)'}
+)
+fig_province_weekly.show()
+
+
 # Prepare time series for simulation (pre-2021-07-21)
 y = lomb.loc[lomb['data'] < '2021-07-21', 'nuovi_positivi'].values
 Y = y.reshape(-1, 1, 1)
