@@ -133,7 +133,7 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
                                 parameter_guidance = parameter_guidance,
                                 param_grid = pre_tuning_grid,
                                 likelihood = likelihood,
-                		is_prevalence = is_prevalence)
+                        is_prevalence = is_prevalence)
     
         ModelWithInits = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
     else:
@@ -144,12 +144,15 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
     # define a global list of changes that is accessible in the recursive function
     tau = []
 
-    def bin_seg(left_window, right_window):
+    def bin_seg(left_window, right_window, level=0, side = "global"):
         """
         Recursive function to perform binary segmentation.
         """
 
         nonlocal tau
+
+        if verbose:
+            print(f"Checking for {side} changes at level {level}, window: [{left_window}, {right_window}]")
 
         if right_window - left_window <= 1:
             return tau, model
@@ -164,15 +167,19 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
-        else:
+        else:          
             # here we find the next
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
             
             # sort all elements in the candidate list
             tau_candidate = tf.sort(tau_candidate, axis=1)
+
+        
+        # replace larger taus in tau_candidate with the right window if larger than the right window, and save this in "tau_optim"
+        tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
             
-        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+        cusum, loss, params_history, log_likelihoods = GLR(tau_optim, y[0:(right_window),...], likelihood, model)
 
         index_hat = tf.math.argmax(cusum)
         tau_star  = tau_candidate[index_hat,:]
@@ -180,19 +187,23 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
 
         if Q > thres:
             
+            if verbose:
+                print(f"Change detected at {side} level {level}, statistic: {Q}, tau_star: {tau_star.numpy()}")
+
             # here we have a change, so we append enlarge the tau list with the new change detected, making sure they are unique
-            #tau.extend(tau_star.numpy().tolist())
-            #tau = sorted(set(tau))
             tau = tau_star
             
             model.accept_change(index_hat)
             
             # Recursively call the function for the left and right segments
-            bin_seg(left_window, int(left_window + index_hat))
-            bin_seg(int(left_window + index_hat) + 1, int(right_window))
+            bin_seg(left_window, int(left_window + index_hat), level + 1, "left")
+            bin_seg(int(left_window + index_hat) + 1, int(right_window), level + 1, "right")
 
 
         else:
+            if verbose:
+                print(f"No change detected at level {level}, statistic: {Q}")
+
             if right_window == T:
                 # here we finish with the final estimation
                 model.final_estimation(length_window - 1)
@@ -362,8 +373,9 @@ if __name__ == "__main__":
 						N = pop_size, 
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
-						thres = 20, 
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=500))
+						thres = 100, 
+                        verbose=True,
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=2000))
 
 
 	out_params = model.export_final_parameters()
