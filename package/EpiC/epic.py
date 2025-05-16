@@ -181,20 +181,16 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
         if Q > thres:
             
             # here we have a change, so we append enlarge the tau list with the new change detected, making sure they are unique
-            tau.extend(tau_star.numpy().tolist())
-            # tau = sorted(set(tau))
+            #tau.extend(tau_star.numpy().tolist())
+            #tau = sorted(set(tau))
+            tau = tau_star
             
             model.accept_change(index_hat)
             
             # Recursively call the function for the left and right segments
-            bin_seg(left_window, tau[-1] - 1)
-            bin_seg(tau[-1], right_window)
+            bin_seg(left_window, int(left_window + index_hat))
+            bin_seg(int(left_window + index_hat) + 1, int(right_window))
 
-            # left_window   = tau[-1]
-            # right_window  = min(tau[-1] + win_size, T)
-
-            if stop_at_first_change:
-                return tau, model, right_window # returning the right window to get the iteration
 
         else:
             if right_window == T:
@@ -332,7 +328,7 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1]
+	"beta"  : [0.2, 0.1, 0.3]
 	}
 
 	pop_size = 1e6
@@ -341,7 +337,7 @@ if __name__ == "__main__":
 				Model = SIR,
 				parameters_guidance = parameters_sim,
 				change_param_values = changing_params_sim,
-				cpts=[30],
+				cpts=[30, 40],
 				T = 200,
 				N = pop_size)
 
@@ -349,7 +345,7 @@ if __name__ == "__main__":
 	"p_0I"  : 0.01,
 	"p_0R"  : 0.0,
 	"q_S"   : 0.0,
-	"q_I"   : False,
+	"q_I"   : 0.1,
 	"q_R"   : 0.0,
 	"gamma" : False,
 	"beta"  : True   # beta are changing, so both True
@@ -362,7 +358,7 @@ if __name__ == "__main__":
 	# plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model, cus, loss, log_likelihoods = epic_bin_seg(Y_change, 
+	change, model = epic_bin_seg(Y_change, 
 						N = pop_size, 
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
