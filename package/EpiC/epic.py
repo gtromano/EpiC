@@ -339,7 +339,7 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1, 0.3]
+	"beta"  : [0.2, 0.1, 0.3, 0.05, 0.6]
 	}
 
 	pop_size = 1e6
@@ -348,7 +348,7 @@ if __name__ == "__main__":
 				Model = SIR,
 				parameters_guidance = parameters_sim,
 				change_param_values = changing_params_sim,
-				cpts=[30, 40],
+				cpts=[20, 35, 60, 70],
 				T = 200,
 				N = pop_size)
 
@@ -362,18 +362,18 @@ if __name__ == "__main__":
 	"beta"  : True   # beta are changing, so both True
 	}
     
-	# plt.plot(X_change[:,0,0], color = "green", label = "S")
-	# plt.plot(X_change[:,0,1], color = "red",   label = "I")
-	# plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-	# plt.legend()
-	# plt.show()
+	plt.plot(X_change[:,0,0], color = "green", label = "S")
+	plt.plot(X_change[:,0,1], color = "red",   label = "I")
+	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+	plt.legend()
+	plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
 	change, model = epic_bin_seg(Y_change, 
 						N = pop_size, 
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
-						thres = 100, 
+						thres = 300, 
                         verbose=True,
 						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=2000))
 
