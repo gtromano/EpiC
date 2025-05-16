@@ -122,6 +122,95 @@ def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_preval
     return tau, model
 
 
+
+def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", stop_at_first_change=False, verbose=False):
+
+
+    T = tf.shape(y)[0]
+
+    if pre_tuning_grid is not None:
+        alternative_inits = pre_tuning(y, N = N, Model = Model,
+                                parameter_guidance = parameter_guidance,
+                                param_grid = pre_tuning_grid,
+                                likelihood = likelihood,
+                		is_prevalence = is_prevalence)
+    
+        ModelWithInits = lambda *args, **kwargs: Model(*args, **kwargs, optimisation_parameters_inits = alternative_inits)
+    else:
+        ModelWithInits = Model
+
+    model = ModelWithInits(parameter_guidance, N, None, is_prevalence=is_prevalence)
+
+    # define a global list of changes that is accessible in the recursive function
+    tau = []
+
+    def bin_seg(left_window, right_window):
+        """
+        Recursive function to perform binary segmentation.
+        """
+
+        nonlocal tau
+
+        if right_window - left_window <= 1:
+            return tau, model
+
+        length_window = right_window - left_window
+
+        # setting params to run in parallel over as many epidemics as the length of the window
+        model.init_parallel_parameters(length_window)
+
+        if len(tau) == 0:
+        
+            # here we find the first change
+            tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
+
+        else:
+            # here we find the next
+            tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
+                                       tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
+            
+            # sort all elements in the candidate list
+            tau_candidate = tf.sort(tau_candidate, axis=1)
+            
+        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
+
+        index_hat = tf.math.argmax(cusum)
+        tau_star  = tau_candidate[index_hat,:]
+        Q         = cusum[index_hat]
+
+        if Q > thres:
+            
+            # here we have a change, so we append enlarge the tau list with the new change detected, making sure they are unique
+            tau.extend(tau_star.numpy().tolist())
+            # tau = sorted(set(tau))
+            
+            model.accept_change(index_hat)
+            
+            # Recursively call the function for the left and right segments
+            bin_seg(left_window, tau[-1] - 1)
+            bin_seg(tau[-1], right_window)
+
+            # left_window   = tau[-1]
+            # right_window  = min(tau[-1] + win_size, T)
+
+            if stop_at_first_change:
+                return tau, model, right_window # returning the right window to get the iteration
+
+        else:
+            if right_window == T:
+                # here we finish with the final estimation
+                model.final_estimation(length_window - 1)
+            else: 
+                model.reject_change(index_hat)
+
+
+        
+    # Call the binary segmentation function
+    bin_seg(0, T)
+
+    return tau, model
+
+
 def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", verbose=False):
 
     T = tf.shape(y)[0]
@@ -273,6 +362,26 @@ if __name__ == "__main__":
 	# plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+	change, model, cus, loss, log_likelihoods = epic_bin_seg(Y_change, 
+						N = pop_size, 
+						Model = SIR,
+						parameter_guidance = parameters_guidance, 
+						thres = 20, 
+						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=500))
+
+
+	out_params = model.export_final_parameters()
+    
+	for key in out_params.keys():
+		print("We have "+key+" to "+str(out_params[key]))
+
+	plt.plot(X_change[:,0,0], color = "green", label = "S")
+	plt.plot(X_change[:,0,1], color = "red",   label = "I")
+	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+	plt.legend()
+	plt.show()
+
+	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
 	change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
 						N = pop_size, 
 						Model = SIR, 
@@ -292,133 +401,3 @@ if __name__ == "__main__":
 	plt.legend()
 	plt.show()
 
-	# TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	# change, model, cus, loss, log_likelihoods = pre_tuning(Y_change, 
-	# 					N = pop_size, 
-	# 					Model = SIR, 
-	# 					parameter_guidance = parameters_guidance, 
-        #                 qi = [0.01, 0.05, 0.1, 0.5],
-	# 					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01), n_grad_steps=300))
-
-
-	# out_params = model.export_final_parameters()
-    
-	# for key in out_params.keys():
-	# 	print("We have "+key+" to "+str(out_params[key]))    
-    
-#     change, model, stopping_t = epic(Y_change, 
-#                                      N =100000,
-#                                      Model = SIR, 
-#                                      parameter_guidance = parameters_guidance, 
-#                                      thres = 25, win_size=1, likelihood = lambda: PAL(n_grad_steps = 500),
-#                                      first_iter=44, verbose=True, stop_at_first_change=True)
-
-#    change, model = epic_sequential_experimental(Y_change, N =100000, pruning=True, Model = SIR, parameter_guidance = parameters_guidance, thres = 25, win_size=10, likelihood = lambda: PAL(n_grad_steps = 1000),verbose=True)
-
-
-#     # change in beta and gamma
-#     parameters_sim = {
-#         "p_0I"  : 0.01,
-#         "p_0R"  : 0.01,
-#         "q_SI"  : 0.1,
-# 	  "q_IR"  : 0.1,
-#         "gamma" : True,  # both gamma and 
-#         "beta"  : True   # beta are changing, so both True
-#     }
-
-#     # this bit is just for the changing parameters that do not need to be estimated
-#     # since they're given for the simulation
-#     changing_params_sim = {
-#         'gamma' : [0.1, 0.15, .1],
-#         'beta'  : [0.15, 0.05, 0.5]
-#     }
-
-#     X_change, Y_change = simulate(
-#         Model = SIR,
-#         parameters_guidance = parameters_sim,
-#         change_param_values=changing_params_sim,
-#         is_prevalence= False,
-#         cpts=[45, 100],
-#         T = 200,
-#         N = 100000)
- 
-#     # first test run of epic
-
-#     parameters_guidance = {
-#         "p_0I"  : False,
-#         "p_0R"  : False,
-#         "q_SI"  : False,
-# 	  "q_IR"  : False,
-#         "gamma" : True, 
-#         "beta"  : True 
-#     }
-
-#     change, model = epic(Y_change, 
-#                          N =100000, 
-#              		 Model = SIR, is_prevalence = False, 
-#              		 parameter_guidance = parameters_guidance, 
-#              		 thres = 25, win_size=80, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 2000),
-#                          verbose=True)
-
-#     print(change)
-#     out_params = model.export_final_parameters()
-#     print("beta est:", out_params['beta'])
-#     print("gamma est:", out_params['gamma'])
-#     plot_epidemic(Y_change[:, 0, 0, 1], change).show()
-
-
-#     ### SEIR CHANGE IN GAMMA AND BETA #### 2 changes
-
-#     # change in beta and gamma
-#     parameters_sim = {
-#         "p_0I"  : 0.05,
-#         "p_0R"  : 0.02,
-#         "q_SE"  : 0.01,
-#         "q_EI"  : 0.2,
-#         "q_IR"  : 0.1,
-#         "gamma" : True,  # both gamma and
-#         "rho"   : 0.2, 
-#         "beta"  : True   # beta are changing, so both True
-#     }
-
-#     # this bit is just for the changing parameters that do not need to be estimated
-#     # since they're given for the simulation
-#     changing_params_sim = {
-#         'gamma' : [0.1, 0.15, .1],
-#         'beta'  : [0.15, 0.05, 0.5]
-#     }
-
-#     X_change, Y_change = simulate(
-#         Model = SEIR,
-#         parameters_guidance = parameters_sim,
-#         change_param_values=changing_params_sim,
-#         is_prevalence= False,
-#         cpts=[45, 100],
-#         T = 200,
-#         N = 100000)
- 
-#     # first test run of epic
-
-#     parameters_guidance = {
-#         "p_0I"  : False,
-#         "p_0R"  : False,
-#         "q_SE"  : False,
-#         "q_EI"  : False,
-#         "q_IR"  : False,
-#         "gamma" : True,  # both gamma and
-#         "rho"   : False, 
-#         "beta"  : True   # beta are changing, so both True
-#     }
-
-#     change, model = epic(Y_change, 
-#                          N =100000, 
-#              		 Model = SEIR, is_prevalence = False, 
-#              		 parameter_guidance = parameters_guidance, 
-#              		 thres = 25, win_size=80, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 2000),
-#                          verbose=True)
-
-#     print(change)
-#     out_params = model.export_final_parameters()
-#     print("beta est:", out_params['beta'])
-#     print("gamma est:", out_params['gamma'])
-#     plot_epidemic(Y_change[:, 0, 0, 1], change).show()
