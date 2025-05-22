@@ -159,15 +159,17 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
 
         length_window = right_window - left_window
 
-        # setting params to run in parallel over as many epidemics as the length of the window
-        model.init_parallel_parameters(length_window)
+        # from tau filter the points that are larger then the right window
+        tau_candidate = tf.boolean_mask(tau, (tau >= left_window) & (tau < right_window), axis=0)
 
         if len(tau) == 0:
         
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
-        else:          
+        else:
+            
+
             # here we find the next
             tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
@@ -175,6 +177,8 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
             # sort all elements in the candidate list
             tau_candidate = tf.sort(tau_candidate, axis=1)
 
+        # setting params to run in parallel over as many epidemics as the length of the window
+        model.init_parallel_parameters(length_window)
         
         # replace larger taus in tau_candidate with the right window if larger than the right window, and save this in "tau_optim"
         tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
@@ -339,7 +343,7 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1, 0.3, 0.05, 0.6]
+	"beta"  : [0.2, 0.1, 0.3]
 	}
 
 	pop_size = 1e6
@@ -348,7 +352,7 @@ if __name__ == "__main__":
 				Model = SIR,
 				parameters_guidance = parameters_sim,
 				change_param_values = changing_params_sim,
-				cpts=[20, 35, 60, 70],
+				cpts=[20, 35],
 				T = 200,
 				N = pop_size)
 
@@ -373,7 +377,7 @@ if __name__ == "__main__":
 						N = pop_size, 
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
-						thres = 300, 
+						thres = 80, 
                         verbose=True,
 						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=2000))
 
