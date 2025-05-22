@@ -182,7 +182,7 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
 
 
             while tau_candidate.get_shape()[1] + 1 > change_param_length:
-                model.remove_change_param()
+                model.accept_change(0)
                 change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
 
             
@@ -208,7 +208,11 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
                 print(f"Change detected at {side} level {level}, statistic: {Q}, tau_star: {tau_star.numpy()}")
 
             # here we have a change, so we append enlarge the tau list with the new change detected, making sure they are unique
-            tau = tau_star
+            if isinstance(tau, list):
+                tau = tf.convert_to_tensor(tau, dtype=tf.int32)
+            tau = tf.unique(tf.concat([tf.cast(tau, tf.int32), tf.cast(tau_star, tf.int32)], axis=0)).y
+
+
             
             model.accept_change(index_hat)
             
