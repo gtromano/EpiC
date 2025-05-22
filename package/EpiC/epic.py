@@ -159,20 +159,32 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
 
         length_window = right_window - left_window
 
-        # from tau filter the points that are larger then the right window
-        tau_candidate = tf.boolean_mask(tau, (tau >= left_window) & (tau < right_window), axis=0)
-
         if len(tau) == 0:
-        
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
         else:
-            
+            # removing larger taus than the right window
+            local_tau = tf.boolean_mask(tau, (tau < right_window), axis=0)
 
             # here we find the next
-            tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
+            tau_candidate = tf.concat((tf.expand_dims(local_tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
+
+            
+
+            # reshape the change param to match the length of local_tau
+            change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+            
+            while tau_candidate.get_shape()[1] + 1 < change_param_length:
+                model.remove_change_param()
+                change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+
+
+            while tau_candidate.get_shape()[1] + 1 > change_param_length:
+                model.remove_change_param()
+                change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+
             
             # sort all elements in the candidate list
             tau_candidate = tf.sort(tau_candidate, axis=1)
@@ -180,10 +192,11 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
         # setting params to run in parallel over as many epidemics as the length of the window
         model.init_parallel_parameters(length_window)
         
+        # THIS WILL NEED TO GO EVENTUALLY
         # replace larger taus in tau_candidate with the right window if larger than the right window, and save this in "tau_optim"
-        tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
+        # tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
             
-        cusum, loss, params_history, log_likelihoods = GLR(tau_optim, y[0:(right_window),...], likelihood, model)
+        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
 
         index_hat = tf.math.argmax(cusum)
         tau_star  = tau_candidate[index_hat,:]
