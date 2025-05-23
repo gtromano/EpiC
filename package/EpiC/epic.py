@@ -360,7 +360,7 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1, 0.3]
+	"beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
 	}
 
 	pop_size = 1e6
@@ -369,7 +369,7 @@ if __name__ == "__main__":
 				Model = SIR,
 				parameters_guidance = parameters_sim,
 				change_param_values = changing_params_sim,
-				cpts=[20, 35],
+				cpts=[20, 35, 100, 130],
 				T = 200,
 				N = pop_size)
 
