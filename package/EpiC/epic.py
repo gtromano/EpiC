@@ -38,8 +38,59 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     # last one is the no-change cost
     return cusum, loss, params_history, log_likelihoods
 
+def epic(y, N, Model, parameter_guidance, thres, likelihood, 
+         is_prevalence=True, pre_tuning_grid="model_defaults", 
+         method="rolling", win_size=None, first_iter=None, 
+         stop_at_first_change=False, verbose=False):
+    """
+    General EPIC function wrapper for change-point detection.
 
-def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", first_iter=None, stop_at_first_change=False, verbose=False):
+    Parameters:
+    - method: "rolling" (default) or "bin_seg"
+    - win_size: Required if method == "rolling"
+    """
+
+    if method == "rolling":
+        if win_size is None:
+            raise ValueError("win_size must be specified for the rolling method.")
+
+        return epic_rolling_window(
+            y=y,
+            N=N,
+            Model=Model,
+            parameter_guidance=parameter_guidance,
+            thres=thres,
+            win_size=win_size,
+            likelihood=likelihood,
+            is_prevalence=is_prevalence,
+            pre_tuning_grid=pre_tuning_grid,
+            first_iter=first_iter,
+            stop_at_first_change=stop_at_first_change,
+            verbose=verbose
+        )
+
+    elif method == "bin_seg":
+        if win_size is not None:
+            raise ValueError("win_size should not be specified for the binary segmentation method.")
+
+        return epic_bin_seg(
+            y=y,
+            N=N,
+            Model=Model,
+            parameter_guidance=parameter_guidance,
+            thres=thres,
+            likelihood=likelihood,
+            is_prevalence=is_prevalence,
+            pre_tuning_grid=pre_tuning_grid,
+            stop_at_first_change=stop_at_first_change,
+            verbose=verbose
+        )
+
+    else:
+        raise ValueError(f"Unknown method '{method}'. Choose 'rolling' or 'bin_seg'.")
+
+
+def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", first_iter=None, stop_at_first_change=False, verbose=False):
 
     if first_iter is None:
         first_iter = win_size
@@ -390,8 +441,9 @@ if __name__ == "__main__":
 	plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model = epic_bin_seg(Y_change, 
-						N = pop_size, 
+	change, model = epic(Y_change,
+                        method = "bin_seg",
+						N = pop_size,
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
 						thres = 80, 
