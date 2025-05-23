@@ -38,8 +38,59 @@ def GLR(tau_candidate, y_rw, likelihood, model):
     # last one is the no-change cost
     return cusum, loss, params_history, log_likelihoods
 
+def epic(y, N, Model, parameter_guidance, thres, likelihood, 
+         is_prevalence=True, pre_tuning_grid="model_defaults", 
+         method="rolling", win_size=None, first_iter=None, 
+         stop_at_first_change=False, verbose=False):
+    """
+    General EPIC function wrapper for change-point detection.
 
-def epic(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", first_iter=None, stop_at_first_change=False, verbose=False):
+    Parameters:
+    - method: "rolling" (default) or "bin_seg"
+    - win_size: Required if method == "rolling"
+    """
+
+    if method == "rolling":
+        if win_size is None:
+            raise ValueError("win_size must be specified for the rolling method.")
+
+        return epic_rolling_window(
+            y=y,
+            N=N,
+            Model=Model,
+            parameter_guidance=parameter_guidance,
+            thres=thres,
+            win_size=win_size,
+            likelihood=likelihood,
+            is_prevalence=is_prevalence,
+            pre_tuning_grid=pre_tuning_grid,
+            first_iter=first_iter,
+            stop_at_first_change=stop_at_first_change,
+            verbose=verbose
+        )
+
+    elif method == "bin_seg":
+        if win_size is not None:
+            raise ValueError("win_size should not be specified for the binary segmentation method.")
+
+        return epic_bin_seg(
+            y=y,
+            N=N,
+            Model=Model,
+            parameter_guidance=parameter_guidance,
+            thres=thres,
+            likelihood=likelihood,
+            is_prevalence=is_prevalence,
+            pre_tuning_grid=pre_tuning_grid,
+            stop_at_first_change=stop_at_first_change,
+            verbose=verbose
+        )
+
+    else:
+        raise ValueError(f"Unknown method '{method}'. Choose 'rolling' or 'bin_seg'.")
+
+
+def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", first_iter=None, stop_at_first_change=False, verbose=False):
 
     if first_iter is None:
         first_iter = win_size
@@ -159,27 +210,44 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
 
         length_window = right_window - left_window
 
-        # setting params to run in parallel over as many epidemics as the length of the window
-        model.init_parallel_parameters(length_window)
-
         if len(tau) == 0:
-        
             # here we find the first change
             tau_candidate = tf.expand_dims(tf.cast(tf.linspace(1, length_window, length_window), dtype = tf.int32), axis =1)
 
-        else:          
+        else:
+            # removing larger taus than the right window
+            local_tau = tf.boolean_mask(tau, (tau < right_window), axis=0)
+
             # here we find the next
-            tau_candidate = tf.concat((tf.expand_dims(tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
+            tau_candidate = tf.concat((tf.expand_dims(local_tau, axis = 0)*tf.ones((length_window, 1), dtype = tf.int32),  
                                        tf.expand_dims(tf.cast(tf.linspace(left_window + 1, right_window, length_window), dtype = tf.int32), axis =1)), axis = 1)
+
+            
+
+            # reshape the change param to match the length of local_tau
+            change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+            
+            while tau_candidate.get_shape()[1] + 1 < change_param_length:
+                model.remove_change_param()
+                change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+
+
+            while tau_candidate.get_shape()[1] + 1 > change_param_length:
+                model.accept_change(0)
+                change_param_length = model.params[model.change_par_keys[0]].get_shape()[-1]
+
             
             # sort all elements in the candidate list
             tau_candidate = tf.sort(tau_candidate, axis=1)
 
+        # setting params to run in parallel over as many epidemics as the length of the window
+        model.init_parallel_parameters(length_window)
         
+        # THIS WILL NEED TO GO EVENTUALLY
         # replace larger taus in tau_candidate with the right window if larger than the right window, and save this in "tau_optim"
-        tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
+        # tau_optim = tf.where(tau_candidate > right_window, right_window*tf.ones_like(tau_candidate), tau_candidate)
             
-        cusum, loss, params_history, log_likelihoods = GLR(tau_optim, y[0:(right_window),...], likelihood, model)
+        cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y[0:(right_window),...], likelihood, model)
 
         index_hat = tf.math.argmax(cusum)
         tau_star  = tau_candidate[index_hat,:]
@@ -191,7 +259,11 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
                 print(f"Change detected at {side} level {level}, statistic: {Q}, tau_star: {tau_star.numpy()}")
 
             # here we have a change, so we append enlarge the tau list with the new change detected, making sure they are unique
-            tau = tau_star
+            if isinstance(tau, list):
+                tau = tf.convert_to_tensor(tau, dtype=tf.int32)
+            tau = tf.unique(tf.concat([tf.cast(tau, tf.int32), tf.cast(tau_star, tf.int32)], axis=0)).y
+
+
             
             model.accept_change(index_hat)
             
@@ -339,7 +411,7 @@ if __name__ == "__main__":
 	}
 
 	changing_params_sim = {
-	"beta"  : [0.2, 0.1, 0.3, 0.05, 0.6]
+	"beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
 	}
 
 	pop_size = 1e6
@@ -348,7 +420,7 @@ if __name__ == "__main__":
 				Model = SIR,
 				parameters_guidance = parameters_sim,
 				change_param_values = changing_params_sim,
-				cpts=[20, 35, 60, 70],
+				cpts=[20, 35, 100, 130],
 				T = 200,
 				N = pop_size)
 
@@ -369,11 +441,12 @@ if __name__ == "__main__":
 	plt.show()
 
 	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model = epic_bin_seg(Y_change, 
-						N = pop_size, 
+	change, model = epic(Y_change,
+                        method = "bin_seg",
+						N = pop_size,
 						Model = SIR,
 						parameter_guidance = parameters_guidance, 
-						thres = 300, 
+						thres = 80, 
                         verbose=True,
 						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=2000))
 

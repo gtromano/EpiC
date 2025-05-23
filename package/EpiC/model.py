@@ -73,6 +73,12 @@ class ModelGeneric():
         for key in self.statio_par_keys + self.known_par_keys:
             self.params[key] = self.params[key][index_hat,...] # A[1:2,...] = A[1:2]
 
+    def remove_change_param(self):
+        for key in self.change_par_keys:
+            self.params[key] = self.params[key][0:1, :-1]
+        
+        for key in self.statio_par_keys + self.known_par_keys:
+            self.params[key] = self.params[key][0:1,...] # A[1:2,...] = A[1:2]
 
 class CompartmentalModel(ModelGeneric):
 
