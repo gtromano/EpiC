@@ -44,7 +44,7 @@ class PAL(Likelihood):
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             lambda_t_tm1 = self.__poisson_prediction_prevalence(lambda_tm1, K_lambda_tm1)
 
-            lambda_t, log_likelihood_increment = self.__poisson_update_prevalence(lambda_t_tm1, model.make_q_prevalence(), y[t,...])
+            lambda_t, log_likelihood_increment = self.__poisson_update_prevalence(lambda_t_tm1, model.make_q_prevalence(t, T, cpts), y[t,...])
 
             return lambda_t, log_likelihood_increment
 

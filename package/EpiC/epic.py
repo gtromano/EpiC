@@ -389,96 +389,103 @@ def pre_tuning(y, N, Model, parameter_guidance, param_grid, likelihood, is_preva
 
 if __name__ == "__main__":
 
-	from model import SIR, SEIR
-	from likelihoods import PAL
+    from model import SIR, SEIR
+    from likelihoods import PAL
 
-	import numpy as np
-	import plotnine as p
-	import matplotlib.pyplot as plt
-	from simulate import simulate
-	from utils import plot_epidemic
+    import numpy as np
+    import plotnine as p
+    import matplotlib.pyplot as plt
+    from simulate import simulate
+    from utils import plot_epidemic
 
-	### SIR
+    ### SIR
 
-	parameters_sim = {
-	"p_0I"  : 0.01,
-	"p_0R"  : 0.0,
-	"q_S"   : 0.0,
-	"q_I"   : 0.1,
-	"q_R"   : 0.0,
-	"gamma" : 0.1, 
-	"beta"  : True 
-	}
+    parameters_sim = {
+    "p_0I"  : 0.01,
+    "p_0R"  : 0.0,
+    "q_S"   : 0.0,
+    "q_I"   : True,
+    "q_R"   : 0.0,
+    "gamma" : 0.1, 
+    "beta"  : True 
+    }
 
-	changing_params_sim = {
-	"beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
-	}
+    changing_params_sim = {
+    "q_I"   : [0.1, 0.1, 0.1, 0.5, 0.5],
+    "beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
+    }
 
-	pop_size = 1e6
+    pop_size = 1e6
 
-	X_change, Y_change = simulate(
-				Model = SIR,
-				parameters_guidance = parameters_sim,
-				change_param_values = changing_params_sim,
-				cpts=[20, 35, 100, 130],
-				T = 200,
-				N = pop_size)
+    X_change, Y_change = simulate(
+                Model = SIR,
+                parameters_guidance = parameters_sim,
+                change_param_values = changing_params_sim,
+                cpts=[20, 35, 90, 130],
+                T = 200,
+                N = pop_size)
 
-	parameters_guidance = {
-	"p_0I"  : 0.01,
-	"p_0R"  : 0.0,
-	"q_S"   : 0.0,
-	"q_I"   : 0.1,
-	"q_R"   : 0.0,
-	"gamma" : False,
-	"beta"  : True   # beta are changing, so both True
-	}
-    
-	plt.plot(X_change[:,0,0], color = "green", label = "S")
-	plt.plot(X_change[:,0,1], color = "red",   label = "I")
-	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-	plt.legend()
-	plt.show()
+    parameters_guidance = {
+    "p_0I"  : 0.01,
+    "p_0R"  : 0.0,
+    "q_S"   : 0.0,
+    "q_I"   : True,
+    "q_R"   : 0.0,
+    "gamma" : False,
+    "beta"  : True   # beta are changing, so both True
+    }
+    plt.plot(X_change[:,0,0], color = "green", label = "S")
+    plt.plot(X_change[:,0,1], color = "red",   label = "I")
+    plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
+    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+    plt.legend()
+    plt.show()
 
-	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model = epic(Y_change,
-                        method = "bin_seg",
-						N = pop_size,
-						Model = SIR,
-						parameter_guidance = parameters_guidance, 
-						thres = 80, 
+
+        
+    # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+
+
+    # # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+    change, model = epic(Y_change,
+                        method = "rolling",
+    					win_size = 20,
+    					N = pop_size,
+    					Model = SIR,
+    					parameter_guidance = parameters_guidance, 
+    					thres = 500, 
                         verbose=True,
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=2000))
+    					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
 
 
-	out_params = model.export_final_parameters()
-    
-	for key in out_params.keys():
-		print("We have "+key+" to "+str(out_params[key]))
+    out_params = model.export_final_parameters()
 
-	plt.plot(X_change[:,0,0], color = "green", label = "S")
-	plt.plot(X_change[:,0,1], color = "red",   label = "I")
-	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-	plt.legend()
-	plt.show()
+    for key in out_params.keys():
+    	print("We have "+key+" to "+str(out_params[key]))
 
-	# # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-	change, model, cus, loss, log_likelihoods = epic_single_change(Y_change, 
-						N = pop_size, 
-						Model = SIR, 
-						parameter_guidance = parameters_guidance, 
-						thres = 20, 
-						likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05)))
+    plt.plot(X_change[:,0,0], color = "green", label = "S")
+    plt.plot(X_change[:,0,1], color = "red",   label = "I")
+    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+    plt.legend()
+    plt.show()
+
+    # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+    tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
+                        N = pop_size, 
+                        Model = SIR, 
+                        parameter_guidance = parameters_guidance, 
+                        thres = 20, 
+                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
 
 
-	out_params = model.export_final_parameters()
-    
-	for key in out_params.keys():
-		print("We have "+key+" to "+str(out_params[key]))
+    out_params = model.export_final_parameters()
 
-	plt.plot(X_change[:,0,0], color = "green", label = "S")
-	plt.plot(X_change[:,0,1], color = "red",   label = "I")
-	plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-	plt.legend()
-	plt.show()
+    for key in out_params.keys():
+        print("We have "+key+" to "+str(out_params[key]))
+
+    plt.plot(X_change[:,0,0], color = "green", label = "S")
+    plt.plot(X_change[:,0,1], color = "red",   label = "I")
+    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+    plt.legend()
+    plt.show()
 

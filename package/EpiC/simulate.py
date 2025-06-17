@@ -37,7 +37,7 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N, is_pre
 
         x_tm1, _ = input
         x_t = model.step_t(x_tm1, t, T, cpts)
-        y_t = model.observe_t(x_t)
+        y_t = model.observe_t(x_t, t, T, cpts)
 
         return x_t, y_t
 
