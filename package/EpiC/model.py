@@ -148,7 +148,7 @@ class CompartmentalModel(ModelGeneric):
         return Z_tm1_t
 
 
-    def observe_t_incidence(self, Z_tm1_t):
+    def observe_t_incidence(self, Z_tm1_t, t, T, cpts):
 
         emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = self.make_q_incidence(t, T, cpts))
 
@@ -391,11 +391,21 @@ class SIR(CompartmentalModel):
 
         return tf.concat((q_S, q_I, q_R), axis=-1)
     
-    def make_q_incidence(self):        
-        
+    def make_q_incidence(self, t, T, cpts):
+
+        # If t, T, cpts are provided, allow for time-varying q_S, q_I, q_R
+        def get_param(key):
+            if self.params_guidance[key] is True:
+                return tf.expand_dims(tf.expand_dims(
+                    self.choose_param(t, cpts, tf.math.sigmoid(self.params[key]), T),
+                    axis=-1
+                ), axis=-1)
+            else:
+                return tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params[key]), axis=-1), axis=-1)
+
         zero = tf.zeros((tf.shape(tf.math.sigmoid(self.params["q_SI"]))[0],1,1))
-        q_SI = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_SI"]), axis = -1), axis = -1)
-        q_IR = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1), axis = -1)
+        q_SI = get_param("q_SI")
+        q_IR = get_param("q_IR")
     
         Q_row_1 = tf.concat(( zero, q_SI, zero), axis = -1)
         Q_row_2 = tf.concat(( zero, zero, q_IR), axis = -1)
@@ -545,6 +555,8 @@ class SEIR(CompartmentalModel):
         for key in self.change_par_keys:
             if key == "beta" or key == "rho" or key == "gamma":
                 self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
+            elif key in ["q_S", "q_E", "q_I", "q_R", "q_SE", "q_EI", "q_IR"]:
+                self.params[key] = logit(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
 
@@ -557,19 +569,17 @@ class SEIR(CompartmentalModel):
                 # 2 is for the pre-change and post-change param
                 # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
                 self.params[key] = tf.math.log(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype=tf.float32))
+            elif key in ["q_S", "q_E", "q_I", "q_R", "q_SE", "q_EI", "q_IR"]:
+                self.params[key] = logit(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype = tf.float32))
             else:
                 raise KeyError("Some parameters are not allowed in SIR.")
         
         # sampling the stationary parameters
         for key in self.statio_par_keys:
-            if key == "beta" or key == "gamma" or key == "rho":
+            if key in ["beta", "gamma", "rho"]:
                 self.params[key] =  tf.math.log(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
-                
-            elif (key == "q_S" or key == "q_E" or key == "q_I" or key == "q_R"  
-                  or key == "q_SE" or key == "q_EI" or key == "q_IR" 
-                  or key == "p_0E" or key == "p_0I" or key == "p_0R"):
+            elif key in ["q_S", "q_E", "q_I", "q_R", "q_SE", "q_EI", "q_IR", "p_0E", "p_0I", "p_0R"]:
                 self.params[key] = logit(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
-                
             else:
                 raise KeyError("Some parameters are not allowed in SEIR.")
             
@@ -636,21 +646,40 @@ class SEIR(CompartmentalModel):
         return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3, K_x_row_4), axis = -2)
         
     
-    def make_q_prevalence(self):
-        
-        q_S = tf.expand_dims(tf.math.sigmoid(self.params["q_SE"]), axis = -1)
-        q_E = tf.expand_dims(tf.math.sigmoid(self.params["q_EI"]), axis = -1)
-        q_I = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
-        q_R = tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1)
-        
-        return tf.concat((q_S, q_E, q_I, q_R), axis = -1)
-    
-    def make_q_incidence(self):        
-        
+    def make_q_prevalence(self, t, T, cpts):
+
+        def get_param(key):
+            if self.params_guidance[key] is True:
+                return tf.expand_dims(
+                    self.choose_param(t, cpts, tf.math.sigmoid(self.params[key]), T),
+                    axis=-1
+                )
+            else:
+                return tf.expand_dims(tf.math.sigmoid(self.params[key]), axis=-1)
+
+        q_S = get_param("q_S")
+        q_E = get_param("q_E")
+        q_I = get_param("q_I")
+        q_R = get_param("q_R")
+
+        return tf.concat((q_S, q_E, q_I, q_R), axis=-1)
+
+
+    def make_q_incidence(self, t, T, cpts):
+
+        def get_param(key):
+            if self.params_guidance[key] is True:
+                return tf.expand_dims(tf.expand_dims(
+                    self.choose_param(t, cpts, tf.math.sigmoid(self.params[key]), T),
+                    axis=-1
+                ), axis=-1)
+            else:
+                return tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params[key]), axis=-1), axis=-1)
+
         zero = tf.zeros((tf.shape(tf.math.sigmoid(self.params["q_SE"]))[0],1,1))
-        q_SE = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_SE"]), axis = -1), axis = -1)
-        q_EI = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_EI"]), axis = -1), axis = -1)
-        q_IR = tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params["q_IR"]), axis = -1), axis = -1)
+        q_SE = get_param("q_SE")
+        q_EI = get_param("q_EI")
+        q_IR = get_param("q_IR")
     
         Q_row_1 = tf.concat(( zero, q_SE, zero, zero), axis = -1)
         Q_row_2 = tf.concat(( zero, zero, q_EI, zero), axis = -1)

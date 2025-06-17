@@ -49,89 +49,90 @@ if __name__ == "__main__":
     
     import matplotlib.pyplot as plt
 
-    # change in beta and gamma
-    parameters_sim = {
-        "p_0I"  : 0.01,
-        "p_0R"  : 0.0,
-        "q_S"   : 0.0,
-        "q_I"   : 0.1,
-        "q_R"   : 0.0,
-        "gamma" : 0.25/1.5,  # both gamma and 
-        "beta"  : True   # beta are changing, so both True
-    }
-
-    # this bit is just for the changing parameters that do not need to be estimated
-    # since they're given for the simulation
-    changing_params_sim = {
-        'beta'  : [0.25, 0.15]
-    }
-
-    X_change, Y_change = simulate(
-        Model = SIR,
-        parameters_guidance = parameters_sim,
-        change_param_values=changing_params_sim,
-        cpts=[50],
-        T = 200,
-        N = 10000)
-
-    plt.plot(X_change[:,0,0], color = "green", label = "S")
-    plt.plot(X_change[:,0,1], color = "red", label = "I")
-    plt.plot(X_change[:,0,2], color = "blue", label = "R") 
-    plt.xlabel("Time", fontsize=14)
-    plt.ylabel("Counts", fontsize=14)
-    plt.legend(fontsize=14) 
-#     plt.plot(Y_change[:,0,1], color = "red")  
-#     plt.plot(X_change[:,0,2], color = "blue")
-    plt.show()
-
-    
-#     import matplotlib.pyplot as plt
-
 #     # change in beta and gamma
 #     parameters_sim = {
 #         "p_0I"  : 0.01,
-#         "p_0R"  : 0.01,
+#         "p_0R"  : 0.0,
 #         "q_S"   : 0.0,
 #         "q_I"   : 0.1,
 #         "q_R"   : 0.0,
-#         "gamma" : True,  # both gamma and 
-#         "beta"  : True   # beta are changing, so both True
-#     }
-
-#     # change in beta and gamma
-#     parameters_sim_incidence = {
-#         "p_0I"  : 0.01,
-#         "p_0R"  : 0.01,
-#         "q_SI"  : 0.1,
-#         "q_IR"  : 0.0,
-#         "gamma" : True,  # both gamma and 
+#         "gamma" : 0.25/1.5,  # both gamma and 
 #         "beta"  : True   # beta are changing, so both True
 #     }
 
 #     # this bit is just for the changing parameters that do not need to be estimated
 #     # since they're given for the simulation
 #     changing_params_sim = {
-#         'gamma' : [0.1, 0.15, .1],
-#         'beta'  : [0.2, 0.1, 0.5]
+#         'beta'  : [0.25, 0.15]
 #     }
 
 #     X_change, Y_change = simulate(
 #         Model = SIR,
 #         parameters_guidance = parameters_sim,
 #         change_param_values=changing_params_sim,
-#         cpts=[30, 100],
+#         cpts=[50],
 #         T = 200,
-#         N = 100000)
-    
-#     X_change_incidence, Y_change_incidence = simulate(
-#         Model = SIR,
-#         parameters_guidance = parameters_sim_incidence,
-#         change_param_values=changing_params_sim,
-#         is_prevalence= False,
-#         cpts=[30, 100],
-#         T = 200,
-#         N = 100000)    
-    
-#     plt.plot(X_change[:,0,1], color = "red")
-#     plt.plot(tf.reduce_sum(X_change_incidence, axis = -2)[:,0,1], color = "orange")
+#         N = 10000)
+
+#     plt.plot(X_change[:,0,0], color = "green", label = "S")
+#     plt.plot(X_change[:,0,1], color = "red", label = "I")
+#     plt.plot(X_change[:,0,2], color = "blue", label = "R") 
+#     plt.xlabel("Time", fontsize=14)
+#     plt.ylabel("Counts", fontsize=14)
+#     plt.legend(fontsize=14) 
+# #     plt.plot(Y_change[:,0,1], color = "red")  
+# #     plt.plot(X_change[:,0,2], color = "blue")
 #     plt.show()
+
+    
+    import matplotlib.pyplot as plt
+
+    # change in beta and gamma
+    # parameters_sim = {
+    #     "p_0I"  : 0.01,
+    #     "p_0R"  : 0.01,
+    #     "q_S"   : 0.0,
+    #     "q_I"   : 0.1,
+    #     "q_R"   : 0.0,
+    #     "gamma" : True,  # both gamma and 
+    #     "beta"  : True   # beta are changing, so both True
+    # }
+
+    # change in beta and gamma
+    parameters_sim_incidence = {
+        "p_0I"  : 0.01,
+        "p_0R"  : 0.01,
+        "q_SI"  : True,
+        "q_IR"  : 0.0,
+        "gamma" : 0.1,  # both gamma and 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+    # this bit is just for the changing parameters that do not need to be estimated
+    # since they're given for the simulation
+    changing_params_sim = {
+        'q_SI' : [0.05, 0.5, 0.5],
+        'beta'  : [0.2, 0.1, 0.5]
+    }
+
+    # X_change, Y_change = simulate(
+    #     Model = SIR,
+    #     parameters_guidance = parameters_sim,
+    #     change_param_values=changing_params_sim,
+    #     cpts=[30, 100],
+    #     T = 200,
+    #     N = 100000)
+    
+    X_change_incidence, Y_change_incidence = simulate(
+        Model = SIR,
+        parameters_guidance = parameters_sim_incidence,
+        change_param_values=changing_params_sim,
+        is_prevalence= False,
+        cpts=[30, 100],
+        T = 200,
+        N = 100000)    
+    
+    plt.plot(X_change_incidence[:,0,0,1], color = "red")
+    plt.plot(Y_change_incidence[:,0,0,1], color = "purple")
+    plt.plot(tf.reduce_sum(X_change_incidence, axis = -2)[:,0,1], color = "blue")
+    plt.show()
