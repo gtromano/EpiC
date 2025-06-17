@@ -91,7 +91,7 @@ class PAL(Likelihood):
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             Lambda_t_tm1 = self.__poisson_prediction_incidence(Lambda_tm1, K_lambda_tm1)
 
-            Lambda_t, log_likelihood_increment = self.__poisson_update_incidence(Lambda_t_tm1, model.make_q_incidence(), y[t,...])
+            Lambda_t, log_likelihood_increment = self.__poisson_update_incidence(Lambda_t_tm1, model.make_q_incidence(t, T, cpts), y[t,...])
 
             return Lambda_t, log_likelihood_increment
 

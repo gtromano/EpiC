@@ -461,8 +461,8 @@ if __name__ == "__main__":
     out_params = model.export_final_parameters()
 
     for key in out_params.keys():
-    	print("We have "+key+" to "+str(out_params[key]))
-
+        print("We have "+key+" to "+str(out_params[key]))
+        
     plt.plot(X_change[:,0,0], color = "green", label = "S")
     plt.plot(X_change[:,0,1], color = "red",   label = "I")
     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
@@ -488,4 +488,20 @@ if __name__ == "__main__":
     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
     plt.legend()
     plt.show()
+
+
+    # # # SEIR
+
+    parameters_sim = {
+    "p_0E"  : 0.01,
+    "p_0I"  : 0.0,
+    "p_0R"  : 0.0,
+    "q_S"   : 0.0,
+    "q_E"   : True,
+    "q_I"   : True,
+    "q_R"   : 0.0,
+    "gamma" : 0.1,
+    "rho"  : 0.1,
+    "beta"  : True
+    }
 
