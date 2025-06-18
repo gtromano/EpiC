@@ -163,14 +163,14 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
         else:
             if right_window == T:
                 model.final_estimation(length_window - 1)
-                return tau, model
+                return tau, model, log_likelihoods
 
             model.reject_change(index_hat)
             right_window = min(right_window + win_size, T)
         
 #    model.init_final_estimation()
 #    cusum = GLR([tau], y, likelihood, model)            
-    return tau, model
+    return tau, model, log_likelihoods
 
 
 
@@ -287,7 +287,7 @@ def epic_bin_seg(y, N, Model, parameter_guidance, thres, likelihood, is_prevalen
     # Call the binary segmentation function
     bin_seg(0, T)
 
-    return tau, model
+    return tau, model, log_likelihoods
 
 
 def epic_single_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", verbose=False):
