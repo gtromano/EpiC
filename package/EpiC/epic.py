@@ -117,7 +117,7 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
     while right_window <= T:
 
         if verbose:
-            print("Time step analysed:" , right_window)
+            print("Time step analysed:" , right_window.numpy())
 
         length_window = right_window - left_window
 
@@ -143,14 +143,14 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
         Q         = cusum[index_hat]
 
         if verbose:
-            print("Statistic:" , Q)
+            print("Statistic:" , Q.numpy())
 
         if Q > thres:
             
             if verbose:
-                print("Time step analysed:" , right_window)
-                print("Detected a change with :", Q)
-                print("and:", tau_star)
+                print("Time step analysed:" , right_window.numpy())
+                print("Detected a change with :", Q.numpy())
+                print("and:", tau_star.numpy())
             
             tau  = tau_star
             model.accept_change(index_hat) 
