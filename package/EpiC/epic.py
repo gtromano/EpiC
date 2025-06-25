@@ -117,7 +117,7 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
     while right_window <= T:
 
         if verbose:
-            print("Time step analysed:" , right_window.numpy())
+            print("Time step analysed:" , right_window)
 
         length_window = right_window - left_window
 
@@ -148,7 +148,7 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
         if Q > thres:
             
             if verbose:
-                print("Time step analysed:" , right_window.numpy())
+                print("Time step analysed:" , right_window)
                 print("Detected a change with :", Q.numpy())
                 print("and:", tau_star.numpy())
             
