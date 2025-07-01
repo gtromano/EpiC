@@ -140,35 +140,6 @@ parameters_guidance = {
         "beta"  : True   # beta are changing, so both True
     }
 
-# {'gamma': array([0.24737206, 1.0435302 ], dtype=float32), 
-#  'beta': array([0.41965127, 0.1640001 ], dtype=float32), 
-#  'p_0I': array([5.009822e-05], dtype=float32), 'p_0R': array([0.01541424], dtype=float32), 
-#  'q_SE': array([0.00054976], dtype=float32), 'q_EI': array([0.01430308], dtype=float32), 'q_IR': array([0.01158308], dtype=float32), 
-#  'rho': 0.08395213}
-
-# change, model = epic(Y_change, 
-# 			N, 
-# 			Model = SEIR,
-# 			is_prevalence=False,
-# 			parameter_guidance = parameters_guidance, 
-# 			pre_tuning_grid={
-# 				"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-# 				"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
-# 				#"p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
-# 			},
-# 			thres = 20, win_size=50, likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 4000), verbose=True)
-
-# parameters = model.export_final_parameters()
-
-# default single change call
-# tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
-# 					N = N, 
-# 					Model = SEIR, 
-# 					is_prevalence=False,
-# 					parameter_guidance = parameters_guidance, 
-# 					thres = 11, 
-# 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 4000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1)))
-
 tau_1, model_1, cusum_1, loss_1, params_history_1, log_likelihoods_1 = epic_single_change(Y_change, 
 					N = N, 
 					Model = SEIR, 
@@ -208,24 +179,108 @@ tau_2, model_2, cusum_2, loss_2, params_history_2, log_likelihoods_2 = epic_sing
 						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
                                         },
 					thres = mc_thres, 
-					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 5000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 3000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
 print(model_2.export_final_parameters())
 
 
+# save the results of model_1 and model_2 to an output pickle file
+with open("Real_Data/Ebola/ebola_results.pkl", "wb") as f:
+	pickle.dump({
+		"model_1": {
+			"tau": tau_1,
+			"model": model_1,
+			"cusum": cusum_1,
+			"loss": loss_1,
+			"params_history": params_history_1,
+			"log_likelihoods": log_likelihoods_1
+		},
+		"model_2": {
+			"tau": tau_2,
+			"model": model_2,
+			"cusum": cusum_2,
+			"loss": loss_2,
+			"params_history": params_history_2,
+			"log_likelihoods": log_likelihoods_2
+		}
+	}, f)
+
+
+#### multiple change implementation ####
 
 
 
+parameters_guidance = {
+        "p_0E"  : False,
+        "p_0I"  : 0.0,
+        "p_0R"  : 0.0,
+        "q_SE"  : 0.0,
+        "q_EI"  : False,
+        "q_IR"  : False,
+        "gamma" : False,  # both gamma and
+        "rho"   : False, 
+        "beta"  : True   # beta are changing, so both True
+    }
+
+out_1 = epic(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					win_size = 7,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+					        "p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
+                                        },
+					thres = 15,
+					verbose = True,
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 3000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
+
+
+print(out_1[0])
+print(out_1[1].export_final_parameters())
 
 
 
+out_2 = epic(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					win_size = 60,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
+                                        },
+					thres = 15, 
+					verbose = True,
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 6000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
+print(out_2[0])
+print(out_2[1].export_final_parameters())
 
 
+out_3 = epic(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					win_size = 7,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6],
+						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
+                                        },
+					thres = 15,
+					first_iter = 30,
+					verbose = True,
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 6000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
+print(out_3[0])
+print(out_3[1].export_final_parameters())
 
 # parameters_sim = {
 #         "p_0E"  : parameters["p_0E"][0],

@@ -10,3 +10,9 @@ Simulations/*.RData
 Simulations/temp_simulations/*.pkl
 EpiC.Rproj
 .venv.tar.xz
+Real_Data/paper_summary.ipynb
+Real_Data/paper_summary.pdf
+Real_Data/paper_summary.tex
+Real_Data/italian_covid_data/newplot.png
+Real_Data/paper_summary_files/figure-pdf/cell-2-output-1.pdf
+Real_Data/paper_summary_files/figure-pdf/fig-ebola-test-output-1.pdf
