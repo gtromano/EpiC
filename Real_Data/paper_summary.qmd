@@ -7,29 +7,80 @@ format:
 
 # 1995 Ebola Outbreak in Democratic Republic of the Congo
 
-In this section, we aim to model the transmission dynamics of the 1995 Ebola outbreak in the Democratic Republic of the Congo. The main goal of this section is to estimate key epidemiological parameters and assess the effectiveness of the intervention measure implemented during the outbreak. Differently from past attemps, including Rimmella, we now estimate this event via the CUSUM test defined in 123REF. 
-
-
 
 ```{python}
-#| echo: true
+#| echo: false
 #| label: load-ebola-models
 
 import pickle
+import sys
+sys.path.append('../package/EpiC/') # if you work from root directory
+#sys.path.append('../package/EpiC/')
+
+from utils import plot_epidemic
+#from epic import epic, epic_single_change
+from model import SEIR
+from simulate import simulate
+from likelihoods import PAL
+
 
 # Load the results of model_1 and model_2 from the output pickle file
 with open("Ebola/ebola_results.pkl", "rb") as f:
     results = pickle.load(f)
 
-print(results)
-
-# model_1 = results["model_1"]
-# model_2 = results["model_2"]
-
-# # Example: print the estimated change point and final parameters for each model
-# print("Model 1 change point:", model_1["tau"])
-# print("Model 1 final parameters:", model_1["model"].export_final_parameters())
-
-# print("Model 2 change point:", model_2["tau"])
-# print("Model 2 final parameters:", model_2["model"].export_final_parameters())
+model_1 = results["model_1"]
+model_2 = results["model_2"]
 ```
+
+```{python}
+#| echo: false
+#| label: ebola-parameter-table
+
+import pandas as pd
+import numpy as np
+
+def to_scalar(x):
+    if isinstance(x, np.ndarray):
+        if x.size == 1:
+            return float(x)
+        elif x.size == 0:
+            return np.nan
+        else:
+            return x.flatten()[0]  # fallback: take first element
+    return float(x) if x is not None else np.nan
+
+
+params_1 = model_1["model"].export_final_parameters()
+params_2 = model_2["model"].export_final_parameters()
+# Remove all calls to safe_fmt and use formatting directly
+table = pd.DataFrame({
+    r"$\beta$": [
+        "({:.3f}, {:.4f})".format(
+            params_1.get("beta", np.array([np.nan, np.nan]))[0],
+            params_1.get("beta", np.array([np.nan, np.nan]))[1]
+        ),
+        "({:.3f}, {:.3f})".format(
+            params_2.get("beta", np.array([np.nan, np.nan]))[0],
+            params_2.get("beta", np.array([np.nan, np.nan]))[1]
+        )
+    ],
+    r"$1/\rho$": [
+        "{:.2f}".format(1/params_1.get("rho") if params_1.get("rho") else np.nan),
+        "{:.2f}".format(1/params_2.get("rho") if params_2.get("rho") else np.nan)
+    ],
+    r"$1/\gamma$": [
+        "{:.2f}".format(1/params_1.get("gamma") if params_1.get("gamma") else np.nan),
+        "{:.2f}".format(1/params_2.get("gamma") if params_2.get("gamma") else np.nan)
+    ],
+    r"$q^{(2,3)}$": [
+        "{:.3f}".format(params_1.get("q_EI", np.nan)),
+        "{:.3f}".format(params_2.get("q_EI", np.nan))
+    ],
+    r"$q^{(3,4)}$": [
+        "{:.3f}".format(params_1.get("q_IR", np.nan)),
+        "{:.3f}".format(params_2.get("q_IR", np.nan))
+    ]
+}, index=["EpiC (fixed q)", "EpiC (est. q)"])
+table
+```
+
