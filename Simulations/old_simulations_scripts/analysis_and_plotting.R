@@ -63,7 +63,7 @@ ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), c
 ggplot(edited, aes(y = epsilon_qI, x = configuration, lty = as.factor(beta), col = N)) +
   geom_boxplot() +
   facet_wrap(q_vec~p_0vec) +
-  scale_y_log10()
+  scale_y_log10
 
 # gamma error
 ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
@@ -502,3 +502,64 @@ combined_plot <- plot_grid(ts_plot, hist_plot, ncol = 1, align = "v", rel_height
 
 # Display the combined plot
 print(combined_plot)
+
+
+
+##### ANALYSIS OF 4 - CONTROL (RANGING T) ######
+
+
+library(tidyverse)
+library(plotly)
+library(gridExtra)
+library(cowplot)
+
+
+library(reticulate)
+use_python(".venv/bin/python")
+pd <- import("pandas")
+pickle_data <- pd$read_pickle("Simulations/outputs/4_control_T_outputs.pkl")
+tot_res <- tibble(pickle_data)
+
+
+# Unnest cp_est column and create a detected flag
+edited <- tot_res |> mutate(
+  max_cusum = map_dbl(cusum, max),
+  min_cusum = map_dbl(cusum, min),
+  beta_est = map_dbl(est_model_p, \(p) p$beta),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  gamma_est = map_dbl(est_model_p, \(p) p$gamma),
+  pI_est = map_dbl(est_model_p, \(p) p$p_0I), 
+  qI_est = map_dbl(est_model_p, \(p) p$q_I),
+  epsilon_beta = abs(beta - beta_est),
+  epsilon_gamma = abs(gamma - gamma_est),
+  epsilon_qI = abs(q_I - qI_est),
+  epsilon_p_0I = abs(p_0I - pI_est),
+  q_vec = paste(q_S, q_I, q_R), 
+  p_0vec = paste(p_0I, p_0R), 
+  N = as.factor(N),
+  T = as.factor(T)
+)
+
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(T~.) +
+  scale_y_log10()
+
+# beta error
+ggplot(edited, aes(y = epsilon_beta, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_wrap(T~.) +
+  scale_y_log10()
+
+# gamma error
+ggplot(edited, aes(y = epsilon_gamma, x = configuration, col = N)) +
+  geom_boxplot() +
+  facet_wrap(T~.) +
+  scale_y_log10()
+
+# cusum stat
+ggplot(edited, aes(y = max_cusum, x = configuration, lty = as.factor(beta), col = N)) +
+  geom_boxplot() +
+  facet_grid(.~T)
