@@ -493,103 +493,103 @@ if __name__ == "__main__":
 
     # # # SEIR
 
-    parameters_sim = {
-    "p_0E"  : 0.01,
-    "p_0I"  : 0.0,
-    "p_0R"  : 0.0,
-    "q_SE"  : 0.0,
-    "q_EI"  : True,
-    "q_IR"  : True,
-    "gamma" : 0.1,
-    "rho"   : 0.2,
-    "beta"  : True
-    }
+#     parameters_sim = {
+#     "p_0E"  : 0.01,
+#     "p_0I"  : 0.0,
+#     "p_0R"  : 0.0,
+#     "q_SE"  : 0.0,
+#     "q_EI"  : True,
+#     "q_IR"  : True,
+#     "gamma" : 0.1,
+#     "rho"   : 0.2,
+#     "beta"  : True
+#     }
 
-    changing_params_sim = {
-    "q_EI"  : [0.1, 0.1, 0.1, 0.5, 0.5],
-    "q_IR"  : [0.1, 0.1, 0.1, 0.5, 0.5],
-    "beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
-    }
+#     changing_params_sim = {
+#     "q_EI"  : [0.1, 0.1, 0.1, 0.5, 0.5],
+#     "q_IR"  : [0.1, 0.1, 0.1, 0.5, 0.5],
+#     "beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
+#     }
 
-    pop_size = 1e10
+#     pop_size = 1e10
 
-    X_change, Y_change = simulate(
-                Model = SEIR,
-                parameters_guidance = parameters_sim,
-                change_param_values = changing_params_sim,
-                is_prevalence=False,
-                cpts=[20, 35, 90, 130],
-                T = 200,
-                N = pop_size)
+#     X_change, Y_change = simulate(
+#                 Model = SEIR,
+#                 parameters_guidance = parameters_sim,
+#                 change_param_values = changing_params_sim,
+#                 is_prevalence=False,
+#                 cpts=[20, 35, 90, 130],
+#                 T = 200,
+#                 N = pop_size)
 
-    parameters_guidance = {
-    "p_0E"  : False,
-    "p_0I"  : 0.0,
-    "p_0R"  : 0.0,
-    "q_SE"  : 0.0,
-    "q_EI"  : True,
-    "q_IR"  : True,
-    "gamma" : False,
-    "rho"   : False,
-    "beta"  : True
-    }
+#     parameters_guidance = {
+#     "p_0E"  : False,
+#     "p_0I"  : 0.0,
+#     "p_0R"  : 0.0,
+#     "q_SE"  : 0.0,
+#     "q_EI"  : True,
+#     "q_IR"  : True,
+#     "gamma" : False,
+#     "rho"   : False,
+#     "beta"  : True
+#     }
 
-    plt.plot(X_change[1:,0,0,1], color = "green", label = "SE")
-    plt.plot(X_change[1:,0,1,2], color = "red",   label = "EI")
-    plt.plot(X_change[1:,0,2,3], color = "blue",  label = "IR")
+#     plt.plot(X_change[1:,0,0,1], color = "green", label = "SE")
+#     plt.plot(X_change[1:,0,1,2], color = "red",   label = "EI")
+#     plt.plot(X_change[1:,0,2,3], color = "blue",  label = "IR")
 
-    plt.plot(Y_change[:,0,0,1], color = "green", linestyle = "dashed", label = "SE")
-    plt.plot(Y_change[:,0,1,2], color = "red",   linestyle = "dashed", label = "EI")
-    plt.plot(Y_change[:,0,2,3], color = "blue",  linestyle = "dashed", label = "IR")
+#     plt.plot(Y_change[:,0,0,1], color = "green", linestyle = "dashed", label = "SE")
+#     plt.plot(Y_change[:,0,1,2], color = "red",   linestyle = "dashed", label = "EI")
+#     plt.plot(Y_change[:,0,2,3], color = "blue",  linestyle = "dashed", label = "IR")
 
-    plt.legend()
-    plt.show()
+#     plt.legend()
+#     plt.show()
 
 
         
-    # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+#     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
 
 
-    # # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-    change, model = epic(Y_change,
-                        method = "rolling",
-    			win_size = 20,
-    			N = pop_size,
-    			Model = SEIR,
-                	is_prevalence=False,
-    			parameter_guidance = parameters_guidance, 
-    			thres = 500, 
-                        verbose=True,
-    					likelihood = lambda: PAL(is_prevalence=False, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
+#     # # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+#     change, model = epic(Y_change,
+#                         method = "rolling",
+#     			win_size = 20,
+#     			N = pop_size,
+#     			Model = SEIR,
+#                 	is_prevalence=False,
+#     			parameter_guidance = parameters_guidance, 
+#     			thres = 500, 
+#                         verbose=True,
+#     					likelihood = lambda: PAL(is_prevalence=False, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
 
 
-    out_params = model.export_final_parameters()
+#     out_params = model.export_final_parameters()
 
-    for key in out_params.keys():
-        print("We have "+key+" to "+str(out_params[key]))
+#     for key in out_params.keys():
+#         print("We have "+key+" to "+str(out_params[key]))
         
-    plt.plot(X_change[:,0,0], color = "green", label = "S")
-    plt.plot(X_change[:,0,1], color = "red",   label = "I")
-    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-    plt.legend()
-    plt.show()
+#     plt.plot(X_change[:,0,0], color = "green", label = "S")
+#     plt.plot(X_change[:,0,1], color = "red",   label = "I")
+#     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+#     plt.legend()
+#     plt.show()
 
-    # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-    tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
-                        N = pop_size, 
-                        Model = SIR, 
-                        parameter_guidance = parameters_guidance, 
-                        thres = 20, 
-                        likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
+#     # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
+#     tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
+#                         N = pop_size, 
+#                         Model = SIR, 
+#                         parameter_guidance = parameters_guidance, 
+#                         thres = 20, 
+#                         likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
 
 
-    out_params = model.export_final_parameters()
+#     out_params = model.export_final_parameters()
 
-    for key in out_params.keys():
-        print("We have "+key+" to "+str(out_params[key]))
+#     for key in out_params.keys():
+#         print("We have "+key+" to "+str(out_params[key]))
 
-    plt.plot(X_change[:,0,0], color = "green", label = "S")
-    plt.plot(X_change[:,0,1], color = "red",   label = "I")
-    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-    plt.legend()
-    plt.show()
+#     plt.plot(X_change[:,0,0], color = "green", label = "S")
+#     plt.plot(X_change[:,0,1], color = "red",   label = "I")
+#     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+#     plt.legend()
+#     plt.show()
