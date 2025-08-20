@@ -170,7 +170,7 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
         
 #    model.init_final_estimation()
 #    cusum = GLR([tau], y, likelihood, model)            
-    return tau, model, log_likelihoods
+    return tau, model, tf.math.max(log_likelihoods)
 
 
 
