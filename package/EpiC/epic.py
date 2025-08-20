@@ -156,6 +156,9 @@ def epic_rolling_window(y, N, Model, parameter_guidance, thres, win_size, likeli
             model.accept_change(index_hat) 
             left_window   = tau[-1]
             right_window  = min(tau[-1] + win_size, T)
+            
+            if verbose:
+                print("Parameters:", model.export_final_parameters())
 
             if stop_at_first_change:
                 return tau, model, right_window # returning the right window to get the iteration
