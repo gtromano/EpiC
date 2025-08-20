@@ -437,12 +437,12 @@ if __name__ == "__main__":
     "beta"  : True   # beta are changing, so both True
     }
 
-    plt.plot(X_change[:,0,0], color = "green", label = "S")
-    plt.plot(X_change[:,0,1], color = "red",   label = "I")
-    plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
-    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-    plt.legend()
-    plt.show()
+#     plt.plot(X_change[:,0,0], color = "green", label = "S")
+#     plt.plot(X_change[:,0,1], color = "red",   label = "I")
+#     plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
+#     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+#     plt.legend()
+#     plt.show()
 
 
         
@@ -452,10 +452,10 @@ if __name__ == "__main__":
                                                                                   Model = SIR, 
                                           					  parameter_guidance= parameters_guidance,
                                            					  thres = 500,  
-                                          					  likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps=10000), 
-                                                                		  pre_tuning_grid={
-											"beta"  : [0.1, 0.25, 0.5]
-										  },
+                                          					  likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.0001), n_grad_steps=1000), 
+                                                                		#   pre_tuning_grid={
+										# 	"beta"  : [0.1, 0.25, 0.5]
+										#   },
                                           					  verbose=True)
     print(loss)
 
