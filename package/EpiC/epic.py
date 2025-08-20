@@ -403,63 +403,61 @@ if __name__ == "__main__":
 
     ### SIR
 
-#     parameters_sim = {
-#     "p_0I"  : 0.01,
-#     "p_0R"  : 0.0,
-#     "q_S"   : 0.0,
-#     "q_I"   : True,
-#     "q_R"   : 0.0,
-#     "gamma" : 0.1, 
-#     "beta"  : True 
-#     }
+    parameters_sim = {
+    "p_0I"  : 0.01,
+    "p_0R"  : 0.0,
+    "q_S"   : 0.0,
+    "q_I"   : 0.1,
+    "q_R"   : 0.0,
+    "gamma" : 0.13, 
+    "beta"  : True 
+    }
 
-#     changing_params_sim = {
-#     "q_I"   : [0.1, 0.1, 0.1, 0.5, 0.5],
-#     "beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
-#     }
+    changing_params_sim = {
+    "beta"  : [0.3, 0.3]
+    }
 
-#     pop_size = 1e6
+    pop_size = 1e10
 
-#     X_change, Y_change = simulate(
-#                 Model = SIR,
-#                 parameters_guidance = parameters_sim,
-#                 change_param_values = changing_params_sim,
-#                 cpts=[20, 35, 90, 130],
-#                 T = 200,
-#                 N = pop_size)
+    X_change, Y_change = simulate(
+                Model = SIR,
+                parameters_guidance = parameters_sim,
+                change_param_values = changing_params_sim,
+                cpts=[99],
+                T = 100,
+                N = pop_size)
 
-#     parameters_guidance = {
-#     "p_0I"  : 0.01,
-#     "p_0R"  : 0.0,
-#     "q_S"   : 0.0,
-#     "q_I"   : True,
-#     "q_R"   : 0.0,
-#     "gamma" : False,
-#     "beta"  : True   # beta are changing, so both True
-#     }
-#     plt.plot(X_change[:,0,0], color = "green", label = "S")
-#     plt.plot(X_change[:,0,1], color = "red",   label = "I")
-#     plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
-#     plt.plot(X_change[:,0,2], color = "blue",  label = "R")
-#     plt.legend()
-#     plt.show()
+    parameters_guidance = {
+    "p_0I"  : 0.01,
+    "p_0R"  : 0.0,
+    "q_S"   : 0.0,
+    "q_I"   : 0.1,
+    "q_R"   : 0.0,
+    "gamma" : 0.13,
+    "beta"  : True   # beta are changing, so both True
+    }
+
+    plt.plot(X_change[:,0,0], color = "green", label = "S")
+    plt.plot(X_change[:,0,1], color = "red",   label = "I")
+    plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
+    plt.plot(X_change[:,0,2], color = "blue",  label = "R")
+    plt.legend()
+    plt.show()
 
 
         
 #     # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-
-
-#     # # # TODO ensure that when we run epic we are considering a non trivial epidemic (it did not die out)
-#     change, model = epic(Y_change,
-#                         method = "rolling",
-#     					win_size = 20,
-#     					N = pop_size,
-#     					Model = SIR,
-#     					parameter_guidance = parameters_guidance, 
-#     					thres = 500, 
-#                         verbose=True,
-#     					likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=1500))
-
+    tau, model, cusum, loss, params_history, log_likelihoods = epic_single_change(Y_change, 
+                                                                                  N = pop_size,
+                                                                                  Model = SIR, 
+                                          					  parameter_guidance= parameters_guidance,
+                                           					  thres = 500,  
+                                          					  likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.1), n_grad_steps=10000), 
+                                                                		  pre_tuning_grid={
+											"beta"  : [0.1, 0.25, 0.5]
+										  },
+                                          					  verbose=True)
+    print(loss)
 
 #     out_params = model.export_final_parameters()
 
@@ -513,7 +511,7 @@ if __name__ == "__main__":
     "beta"  : [0.1, 0.25, 0.10, 0.4, 0.2]
     }
 
-    pop_size = 1e6
+    pop_size = 1e10
 
     X_change, Y_change = simulate(
                 Model = SEIR,
