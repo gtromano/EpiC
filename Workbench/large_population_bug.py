@@ -70,11 +70,24 @@ model = SIR(parameters_guidance, pop_size, None, is_prevalence=True)
 model.init_parallel_parameters(1)
     
 model.params["beta"] = tf.math.log([[0.3, 0.3]])
-
 log_likelihoods = PAL().evaluate(model, Y_change, tf.expand_dims(tf.cast(np.repeat(99, 1), dtype=tf.int32), axis=1))
+_, Mu = PAL().evaluate_with_output(model, Y_change, tf.expand_dims(tf.cast(np.repeat(99, 1), dtype=tf.int32), axis=1))
 
 model.params["beta"] = tf.math.log([[0.21, 0.064]])
 log_likelihoods_2 = PAL().evaluate(model, Y_change, tf.expand_dims(tf.cast(np.repeat(31, 1), dtype=tf.int32), axis=1))
+_, Mu_2 = PAL().evaluate_with_output(model, Y_change, tf.expand_dims(tf.cast(np.repeat(31, 1), dtype=tf.int32), axis=1))
+
+plt.plot(Mu[:,0,1], color = "red",   label = "Mu")
+plt.plot(Mu_2[:,0,1], color = "orange",   label = "Mu")
+plt.plot(Y_change[:,0,1], color = "purple",   label = "I obs")
+plt.legend()
+plt.show()
+
+print(log_likelihoods)
+print(log_likelihoods_2)
+
+print("stica")
+
 
 
 

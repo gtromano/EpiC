@@ -14,6 +14,8 @@ def simulate(Model, parameters_guidance, change_param_values, cpts, T, N, is_pre
     T is the length of the sequence
     N is the population size
     '''
+    if N>1e09:
+        raise KeyError("The Multinomial sampling can only handle populations of 1e09 or lower.")
 
     for key, value in parameters_guidance.items():
         if isinstance(value, bool) and value is False:

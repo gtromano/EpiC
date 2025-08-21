@@ -417,7 +417,7 @@ if __name__ == "__main__":
     "beta"  : [0.3, 0.3]
     }
 
-    pop_size = 1e10
+    pop_size = 1e9
 
     X_change, Y_change = simulate(
                 Model = SIR,
@@ -452,7 +452,7 @@ if __name__ == "__main__":
                                                                                   Model = SIR, 
                                           					  parameter_guidance= parameters_guidance,
                                            					  thres = 500,  
-                                          					  likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.0001), n_grad_steps=1000), 
+                                          					  likelihood = lambda: PAL(optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.05), n_grad_steps=50000), 
                                                                 		#   pre_tuning_grid={
 										# 	"beta"  : [0.1, 0.25, 0.5]
 										#   },

@@ -18,8 +18,10 @@ class PAL(Likelihood):
         self.verbose = verbose
         if is_prevalence:
             self.evaluate = self.evaluate_prevalence
+            self.evaluate_with_output = self.evaluate_with_output_prevalence
         else:
             self.evaluate = self.evaluate_incidence
+            self.evaluate_with_output = self.evaluate_with_output_incidence
             
         # self.grad_threshold  = grad_threshold
         # self.param_threshold = param_threshold
@@ -52,6 +54,31 @@ class PAL(Likelihood):
 
         return tf.reduce_sum(LogLike, axis =0)
     
+    def evaluate_with_output_prevalence(self, model, y, cpts):
+
+        T = tf.shape(y)[0]
+        
+        if not model.is_prevalence:
+            raise KeyError("The model is an incidence model. Please call PAL with argument is_prevalence=False")
+
+        lambda_0 = model.N * model.make_p_0()
+        initial_likelihood = tf.zeros(tf.shape(lambda_0)[:-1])
+
+        def body(input, t):
+
+            lambda_tm1, _, _ = input
+
+            K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
+            lambda_t_tm1 = self.__poisson_prediction_prevalence(lambda_tm1, K_lambda_tm1)
+
+            lambda_t, mu_t, log_likelihood_increment = self.__poisson_update_prevalence_with_output(lambda_t_tm1, model.make_q_prevalence(t, T, cpts), y[t,...])
+
+            return lambda_t, mu_t, log_likelihood_increment
+
+        Lambda, Mu, _ = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), initial_likelihood))
+
+        return Lambda, Mu
+    
     # TODO we want to add in-sample and out-of-sample prediction, these can be a modified version of evalute 
     # where u run the same thing up to T and then you just do blind _prediction
     
@@ -71,6 +98,20 @@ class PAL(Likelihood):
         loglikelihood_increment = tf.reduce_sum(poisson_loglikelihood, axis = -1)
 
         return lambda_t, loglikelihood_increment
+    
+    def __poisson_update_prevalence_with_output(self, lambda_t_tm1, q, y_t):
+        
+        lambda_t = y_t + (1 - q)*lambda_t_tm1
+
+        mu_t = q*lambda_t_tm1
+
+        mask = tf.cast(tf.logical_and(y_t==0, mu_t==0), dtype = tf.float32)
+
+        poisson_loglikelihood = tfp.distributions.Poisson( rate = mu_t + mask).log_prob(y_t) + mask 
+
+        loglikelihood_increment = tf.reduce_sum(poisson_loglikelihood, axis = -1)
+
+        return lambda_t, mu_t, loglikelihood_increment
     
     # TODO: enforce that model is typed as Model
     def evaluate_incidence(self, model, y, cpts):
@@ -132,10 +173,10 @@ class PAL(Likelihood):
         # Time = tf.cast(tf.shape(y)[0], tf.float32)
         # normalizer = -Time*tf.cast(tf.shape(y)[-1], tf.float32)*tfp.distributions.Poisson(rate = max_per_compartment).log_prob(max_per_compartment)
         
-        normalizer = -tf.reduce_sum(tfp.distributions.Poisson(rate = tf.where(y==0, 1e-5, y)).log_prob(y))
+        # normalizer = -tf.reduce_sum(tfp.distributions.Poisson(rate = tf.where(y==0, 1e-5, y)).log_prob(y))
 
         with tf.GradientTape() as g:
-            loss = -self.evaluate(model, y, cpts)/normalizer #/tf.cast(model.N, dtype = tf.float32)
+            loss = -self.evaluate(model, y, cpts)#/normalizer #/tf.cast(model.N, dtype = tf.float32)
 
         return loss, g.gradient(loss, [model.params[key] for key in keys_for_gradient])
 
