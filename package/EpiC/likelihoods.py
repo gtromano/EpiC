@@ -21,7 +21,7 @@ class PAL(Likelihood):
             self.evaluate_with_output = self.evaluate_with_output_prevalence
         else:
             self.evaluate = self.evaluate_incidence
-            self.evaluate_with_output = self.evaluate_with_output_incidence
+            # self.evaluate_with_output = self.evaluate_with_output_incidence
             
         # self.grad_threshold  = grad_threshold
         # self.param_threshold = param_threshold

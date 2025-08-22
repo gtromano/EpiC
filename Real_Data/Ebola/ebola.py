@@ -179,11 +179,65 @@ tau_2, model_2, cusum_2, loss_2, params_history_2, log_likelihoods_2 = epic_sing
 						"q_IR"  : [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6]
                                         },
 					thres = mc_thres, 
-					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 3000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 
 print(model_2.export_final_parameters())
 
+# make model_3 with a different pre_tuning_grid for q_EI and q_IR
+
+parameters_guidance = {
+		"p_0E"  : 1/N,
+		"p_0I"  : 0.0,
+		"p_0R"  : 0.0,
+		"q_SE"  : 0.0,
+		"q_EI"  : False,
+		"q_IR"  : False,
+		"gamma" : False,  # both gamma and
+		"rho"   : False, 
+		"beta"  : True   # beta are changing, so both True
+}
+
+tau_3, model_3, cusum_3, loss_3, params_history_3, log_likelihoods_3 = epic_single_change(Y_change, 
+					N = N, 
+					Model = SEIR, 
+					is_prevalence=False,
+					parameter_guidance = parameters_guidance,
+					pre_tuning_grid={
+						"q_EI"  : [0.3, 0.4, 0.6],
+						"q_IR"  : [0.3, 0.4, 0.6]
+										},
+					thres = mc_thres, 
+					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
+
+print(model_3.export_final_parameters())
+
+
+# make model_3 with a different pre_tuning_grid for q_EI and q_IR
+
+parameters_guidance = {
+	"p_0E"  : 1/N,
+	"p_0I"  : 0.0,
+	"p_0R"  : 0.0,
+	"q_SE"  : 0.0,
+	"q_EI"  : 291/316,  # as in Lekone
+	"q_IR"  : 236/316,  # as in Lekone
+	"gamma" : False,
+	"rho"   : False, 
+	"beta"  : True   # beta is changing
+}
+
+tau_4, model_4, cusum_4, loss_4, params_history_4, log_likelihoods_4 = epic_single_change(
+	Y_change, 
+	N = N, 
+	Model = SEIR, 
+	is_prevalence=False,
+	parameter_guidance = parameters_guidance,
+	thres = mc_thres, 
+	likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01))
+)
+
+print(model_4.export_final_parameters())
 
 # save the results of model_1 and model_2 to an output pickle file
 with open("Real_Data/Ebola/ebola_results.pkl", "wb") as f:
@@ -203,5 +257,21 @@ with open("Real_Data/Ebola/ebola_results.pkl", "wb") as f:
 			"loss": loss_2,
 			"params_history": params_history_2,
 			"log_likelihoods": log_likelihoods_2
+		},
+		"model_3": {
+			"tau": tau_3,
+			"model": model_3,
+			"cusum": cusum_3,
+			"loss": loss_3,
+			"params_history": params_history_3,
+			"log_likelihoods": log_likelihoods_3
+		},
+		"model_4": {
+			"tau": tau_4,
+			"model": model_4,
+			"cusum": cusum_4,
+			"loss": loss_4,
+			"params_history": params_history_4,
+			"log_likelihoods": log_likelihoods_4
 		}
 	}, f)
