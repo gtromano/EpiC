@@ -191,8 +191,8 @@ parameters_guidance = {
 		"p_0I"  : 0.0,
 		"p_0R"  : 0.0,
 		"q_SE"  : 0.0,
-		"q_EI"  : False,
-		"q_IR"  : False,
+		"q_EI"  : 0.5,
+		"q_IR"  : 0.41,
 		"gamma" : False,  # both gamma and
 		"rho"   : False, 
 		"beta"  : True   # beta are changing, so both True
@@ -203,15 +203,10 @@ tau_3, model_3, cusum_3, loss_3, params_history_3, log_likelihoods_3 = epic_sing
 					Model = SEIR, 
 					is_prevalence=False,
 					parameter_guidance = parameters_guidance,
-					pre_tuning_grid={
-						"q_EI"  : [0.3, 0.4, 0.6],
-						"q_IR"  : [0.3, 0.4, 0.6]
-										},
 					thres = mc_thres, 
 					likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01)))
 
 print(model_3.export_final_parameters())
-
 
 # make model_3 with a different pre_tuning_grid for q_EI and q_IR
 
@@ -238,6 +233,33 @@ tau_4, model_4, cusum_4, loss_4, params_history_4, log_likelihoods_4 = epic_sing
 )
 
 print(model_4.export_final_parameters())
+
+parameters_guidance = {
+	"p_0E"  : False,
+	"p_0I"  : 0.0,
+	"p_0R"  : 0.0,
+	"q_SE"  : 0.0,
+	"q_EI"  : 0.5,  # as in Lekone
+	"q_IR"  : 0.41,  # as in Lekone
+	"gamma" : False,
+	"rho"   : False, 
+	"beta"  : True   # beta is changing
+}
+
+tau_5, model_5, cusum_5, loss_5, params_history_5, log_likelihoods_5 = epic_single_change(
+	Y_change, 
+	N = N, 
+	Model = SEIR, 
+	is_prevalence=False,
+	parameter_guidance = parameters_guidance,
+	pre_tuning_grid={
+			  "p_0E"  : [0.9e-07, 1.9e-07, 3.8e-07],
+                        },
+	thres = mc_thres, 
+	likelihood = lambda: PAL(is_prevalence=False, n_grad_steps = 8000, optimizer = lambda: tf.keras.optimizers.Adam(learning_rate=0.01))
+)
+
+print(model_5.export_final_parameters())
 
 # save the results of model_1 and model_2 to an output pickle file
 with open("Real_Data/Ebola/ebola_results.pkl", "wb") as f:
@@ -273,5 +295,13 @@ with open("Real_Data/Ebola/ebola_results.pkl", "wb") as f:
 			"loss": loss_4,
 			"params_history": params_history_4,
 			"log_likelihoods": log_likelihoods_4
+		},
+		"model_5": {
+			"tau": tau_5,
+			"model": model_5,
+			"cusum": cusum_5,
+			"loss": loss_5,
+			"params_history": params_history_5,
+			"log_likelihoods": log_likelihoods_5
 		}
 	}, f)

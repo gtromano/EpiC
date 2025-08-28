@@ -4,6 +4,7 @@ import numpy as np
 
 from model import SIR, SEIR
 
+tf.function(jit_compile=True)
 def simulate(Model, parameters_guidance, change_param_values, cpts, T, N, is_prevalence = True):
 
     '''
