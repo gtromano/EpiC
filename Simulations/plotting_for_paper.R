@@ -171,8 +171,37 @@ tot_res_long <- tot_res %>%
   unnest(cp_est) %>%
   mutate(detected = if_else(cp_est > 0, "true", "false"),
          configuration = factor(configuration, levels = c("bT", "bT_gF", "bT_gF_qIF", "bT_gF_pIF_qIF")),
-         cpts = unlist(cpts)
+         cpts = unlist(cpts),
+         max_cusum = map_dbl(cusum, max),
+         true_cusum = map2_dbl(cusum, cpts, \(x, cp) x[cp])
   )
+
+# create a cusum plot over N, for a fixed delta_b1 case
+ggplot(tot_res_long %>% filter(configuration == "bT"), aes(x = as.factor(N), y = max_cusum)) +
+  geom_violin() +
+  facet_grid(cpts~delta_b1) +
+  theme_minimal() +
+  theme(legend.position = "top")
+
+# create a cusum plot over N, for a fixed delta_b1 case
+ggplot(tot_res_long %>% filter(configuration == "bT"), aes(x = as.factor(N), y = true_cusum)) +
+  geom_violin() +
+  facet_grid(cpts~delta_b1) +
+  theme_minimal() +
+  theme(legend.position = "top")
+
+# provide a similar summary table of the plot above
+summary_table <- tot_res_long %>%
+  group_by(configuration, N, delta_b1, cpts) %>%
+  summarise(
+    mean_max_cusum = mean(max_cusum, na.rm = TRUE),
+    sd_max_cusum = sd(max_cusum, na.rm = TRUE),
+    mean_true_cusum = mean(true_cusum, na.rm = TRUE),
+    sd_true_cusum = sd(true_cusum, na.rm = TRUE),
+    detection_rate = mean(detected == "true", na.rm = TRUE)
+  ) %>%
+  arrange(configuration, N, delta_b1, cpts)
+summary_table |> filter(delta_b1 == 0.05, cpts == 25)
 
 # Create the histogram plot for localisation (show frequency instead of count)
 hist_plot_one_change <- ggplot(tot_res_long |> filter(configuration == "bT", delta_b1 < 0.1, delta_b1 > -0.1), aes(x = cp_est, fill = detected)) +
