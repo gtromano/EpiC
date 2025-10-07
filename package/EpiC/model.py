@@ -916,12 +916,19 @@ class SEIRAH(CompartmentalModel):
 
         if self.params_guidance["beta_A"] is True:
             beta_A_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta_A']), T)
+            pressure_from_A = tf.einsum("p,p->p", beta_A_t, x[...,4]/norm_N)
             
-            if self.params_guidance["beta_I"] is True:
-                beta_I_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta_I']), T)
-                prob_SE = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_A_t, (x[...,2]+x[...,4])/norm_N) - tf.einsum("p,p->p", beta_I_t, (x[...,2]+x[...,4])/norm_N))
         else:
-            prob_SE = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['beta']), (x[...,2]+x[...,4])/norm_N))
+            pressure_from_A = tf.einsum("p,p->p", tf.math.exp(self.params['beta_A']), x[...,4]/norm_N)
+            
+        if self.params_guidance["beta_I"] is True:
+            beta_I_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta_I']), T)
+            pressure_from_I = tf.einsum("p,p->p", beta_I_t, x[...,2]/norm_N)
+        
+        else:
+            pressure_from_I = tf.einsum("p,p->p", tf.math.exp(self.params['beta_I']), x[...,2]/norm_N)
+                
+        prob_SE = 1 - tf.math.exp(-(pressure_from_I + pressure_from_A) )
             
         if self.params_guidance["rho"] is True:
             rho_t = self.choose_param(t, cpts, tf.math.exp(self.params['rho']), T)
