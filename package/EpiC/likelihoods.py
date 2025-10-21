@@ -75,9 +75,9 @@ class PAL(Likelihood):
 
             return lambda_t, mu_t, log_likelihood_increment
 
-        Lambda, Mu, _ = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), initial_likelihood))
+        Lambda, Mu, Log_Likelihood_Increments = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), initial_likelihood))
 
-        return Lambda, Mu
+        return Lambda, Mu, Log_Likelihood_Increments
     
     # TODO we want to add in-sample and out-of-sample prediction, these can be a modified version of evalute 
     # where u run the same thing up to T and then you just do blind _prediction

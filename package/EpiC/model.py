@@ -1022,3 +1022,343 @@ class SEIRAH(CompartmentalModel):
         # return tf.concat((Q_row_1, Q_row_2, Q_row_3, Q_row_4), axis =-2)
         
         raise KeyError("Not yest available.")
+    
+
+
+class AsymptoticCompartmentalModel(ModelGeneric):
+
+    '''
+
+    '''
+
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence=True) -> None:
+        super().__init__(parameters_guidance, N, change_param_values)
+
+        self.is_prevalence = is_prevalence
+        if is_prevalence:
+            # assigning the step and observe functions to the prevalence model
+            self.step_0 = self.step_0_prevalence
+            self.step_t = self.step_t_prevalence
+            self.observe_t = self.observe_t_prevalence
+            
+        else:
+            # assigning the step and observe functions to the incidence model
+            self.step_0 = self.step_0_incidence
+            self.step_t = self.step_t_incidence
+            self.observe_t = self.observe_t_incidence
+
+
+    # initial step of the SIR model
+    def step_0_prevalence(self):
+        
+        return self.make_p_0()
+            
+    def step_t_prevalence(self, x_tm1, t, T, cpts):
+        
+        K_tm1 = self.make_K(x_tm1, t, T, cpts)
+
+        # compute the matrix vector product between K_tm1 and x_tm1 without sampling
+        # K_tm1 has shape (..., n_from, n_to), x_tm1 has shape (..., n_from)
+        # expected counts moving from i->j = x_tm1[..., i] * K_tm1[..., i, j]
+        Z_tm1_t = tf.einsum('...ij,...i->...ij', K_tm1, x_tm1)
+
+        return tf.reduce_sum(Z_tm1_t, axis = -2)
+
+    def observe_t_prevalence(self, x_t, t, T, cpts):
+
+        # emission_distribution = tfp.distributions.Binomial(x_t, probs = self.make_q_prevalence(t, T, cpts))
+        q = self.make_q_prevalence(t, T, cpts)
+        emission_distribution = tf.multiply(x_t, q)
+
+        return emission_distribution    
+    
+    # initial step of the SIR model
+    def step_0_incidence(self):
+
+        # add a warning that this is not exact and needs to be implemented still
+
+        
+        #X_0 = tfp.distributions.Multinomial(total_count = self.N, probs = self.make_p_0())
+    
+        return tf.linalg.diag(X_0.sample())
+    
+    
+    def step_t_incidence(self, Z_tm2_tm1, t, T, cpts):
+        
+        # x is the expected state
+        x_tm1 = tf.reduce_sum(Z_tm2_tm1, axis = -2)
+
+        K_tm1 = self.make_K(x_tm1, t, T, cpts)
+
+        multinomial_kernel = tfp.distributions.Multinomial(x_tm1, probs = K_tm1)
+
+        Z_tm1_t = multinomial_kernel.sample()
+
+        return Z_tm1_t
+
+
+    def observe_t_incidence(self, Z_tm1_t, t, T, cpts):
+
+        emission_distribution = tfp.distributions.Binomial(Z_tm1_t, probs = self.make_q_incidence(t, T, cpts))
+
+        return emission_distribution.sample()
+
+
+# inherited model childer (SIR)
+class AsymptoticSIR(AsymptoticCompartmentalModel):
+
+    '''
+    SIR parameters keys and parameters type, 
+    for the initial distribution:
+	"p_0R"  : initial probability of being removed, numeric in [0, 1]
+	"p_0I"  : initial probability of being infected given being either susceptible or infected, numeric in [0, 1]
+    for emission distribution, if prevalence:
+	"q_S"   : probability of observing susceptible, numeric in [0, 1]
+	"q_I"   : probability of observing infected, numeric in [0, 1]
+	"q_R"   : probability of observing removed, numeric in [0, 1]
+    for emission distribution, if incidence:
+	"q_SI"  : probability of observing new infected, numeric in [0, 1]
+	"q_IR"  : probability of observing new removed, numeric in [0, 1]
+    for the dynamics:
+	"gamma" : recovery rate, tensor, positive numeric (length depending on no of changepoints + 1)
+	"beta"  : transmission rate, tensor, positive numeric (length depending on no of changepoints + 1)
+
+    TODO: write a function that checks all were fed in a way or another
+
+    '''
+
+    def __init__(self, parameters_guidance, N, change_param_values, is_prevalence = True, optimisation_parameters_inits = None) -> None:
+        super().__init__(parameters_guidance, N, change_param_values, is_prevalence)
+        
+        # Default values for optimisation parameters
+        if optimisation_parameters_inits is None:
+            optimisation_parameters_inits = {
+                "beta": 1.0/np.exp(1),
+                "gamma": 1.0/np.exp(1),
+                "q_S": 0.1,
+                "q_I": 0.1,
+                "q_R": 0.1,
+                "q_SI": 0.1,
+                "q_IR": 0.1,
+                "p_0I": 1/100,
+                "p_0R": 1/100
+            }
+        
+        self.optimisation_parameters_inits = optimisation_parameters_inits
+        
+        self.__known_params_init()
+        if change_param_values is not None:
+            # here we are in the simulation case
+            self.__sim_parameter_init()
+        else:
+            # here we are in the estimation case
+            self.__init_unknown_parameters()
+
+    def init_tuning_procedure(grid, parameter_guidance):
+        param_to_optim = parameter_guidance.copy()
+
+        if grid == "model_defaults":
+            q_grid = ([x / 100 for x in range(0, 11)] + 
+                        [x / 100 for x in range(12, 21, 2)] + 
+                        [x / 100 for x in range(25, 61, 5)])
+            grid = {}
+            for key in parameter_guidance:
+                if key in ["q_I", "q_S", "q_R", "q_SI", "q_IR"]:
+                    grid[key] = q_grid
+
+            estimating_q = False
+            for key in grid:
+                if isinstance(param_to_optim[key], bool):
+                    estimating_q = True
+
+            if not estimating_q:
+                for key in parameter_guidance:
+                    if key in ["p_0I", "p_0R"]:
+                        grid[key] = q_grid
+
+
+
+        # Update grid and parameter guidance as needed
+        for key in parameter_guidance:
+            if not isinstance(param_to_optim[key], bool):
+                grid[key] = param_to_optim[key]
+
+            # The ones that change need to be set to False
+            if param_to_optim[key] == True:
+                param_to_optim[key] = False
+
+            if not param_to_optim[key] and key in grid.keys():
+                if isinstance(grid[key], Iterable):
+                    param_to_optim[key] = 0.0
+
+        # Create a list of parameter names and a corresponding list of TensorFlow constants
+        param_names = list(grid.keys())
+        tensor_list = [tf.constant(grid[key], dtype=tf.float32) for key in param_names]
+
+        # Use tf.meshgrid to generate a grid of combinations, with 'ij' indexing for proper ordering
+        meshes = tf.meshgrid(*tensor_list, indexing="ij")
+
+        # Flatten each mesh into a 1-D tensor and stack them so each row is a parameter combination
+        flat_meshes = [tf.reshape(m, [-1]) for m in meshes]
+        param_combinations_tensor = tf.stack(flat_meshes, axis=1)
+
+        # Convert the parameter combinations using native TensorFlow functions
+        # We'll create a new dictionary to store the transformed grid values
+        new_grid = {}
+        for i, key in enumerate(param_names):
+            values = param_combinations_tensor[:, i]
+            if key == "beta" or key == "gamma":
+                new_grid[key] = tf.math.log(values)
+            elif key in ["q_S", "q_I", "q_R", "q_SI", "q_IR"]:
+                new_grid[key] = logit(values)
+            elif key in ["p_0I", "p_0R"]:
+                new_grid[key] = logit(values)
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+
+        return new_grid, param_to_optim
+
+    def __known_params_init(self):
+        for key in self.known_par_keys:
+            if key == "beta" or key == "gamma":
+                # TODO: add a check that the parameter guidance is of length 1
+                self.params[key] = tf.math.log(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                # if np.sum(self.params_guidance[key]) != 1:
+                #     raise KeyError("'p' vector needs to sum to 1")
+                self.params[key] = logit(tf.convert_to_tensor([self.params_guidance[key]], dtype = tf.float32))
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+
+    def __sim_parameter_init(self):
+        # sampling the changing parameters
+        for key in self.change_par_keys:
+            if key == "beta" or key == "gamma":
+                self.params[key] = tf.math.log(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR":
+                self.params[key] = logit(tf.convert_to_tensor([self.change_param_values[key]], dtype = tf.float32))
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+
+ 
+    def __init_unknown_parameters(self):
+        # sampling the changing parameters
+        for key in self.change_par_keys:
+            if key == "beta" or key == "gamma":
+                # sample is drawn from a normal since it's on an unconstrained (log) scale
+                # 2 is for the pre-change and post-change param
+                # self.params[key] = tfp.distributions.Normal(loc = 0.0, scale = 0.2).sample((1, 2)) # reduced the variability here from 1 to 0.2
+                self.params[key] = tf.math.log(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype=tf.float32))
+
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR" or key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([[self.optimisation_parameters_inits[key], self.optimisation_parameters_inits[key]]], dtype = tf.float32))
+                
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+        
+        # sampling the stationary parameters
+        for key in self.statio_par_keys:
+            if key == "beta" or key == "gamma":
+                self.params[key] =  tf.math.log(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
+                
+            elif key == "q_S" or key == "q_I"  or key == "q_R"  or key == "q_SI"  or key == "q_IR" or key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([self.optimisation_parameters_inits[key]], dtype = tf.float32))
+                
+            else:
+                raise KeyError("Some parameters are not allowed in SIR.")
+
+
+
+    def import_parameters(self, parameters_initialization):
+
+        for key in parameters_initialization.keys():
+            if key == "beta" or key == "gamma":
+                self.params[key] = tf.math.log(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif key == "q_S" or key == "q_I" or key == "q_R":
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            elif key == "p_0I" or key == "p_0R":
+                self.params[key] = logit(tf.convert_to_tensor([parameters_initialization[key]], dtype = tf.float32))
+            
+    def export_final_parameters(self):
+        out_dict = {}
+        for key, value in self.params.items():
+            if key == "beta" or key == "gamma":
+                out_dict[key] = tf.exp(value).numpy()
+            else:
+                out_dict[key] = tf.math.sigmoid(value).numpy()
+        return(out_dict)
+
+    def make_p_0(self):
+
+        p_0S = tf.expand_dims((1 - tf.math.sigmoid(self.params["p_0R"]))*(1 - tf.math.sigmoid(self.params["p_0I"])), axis = -1)
+        p_0I = tf.expand_dims((1 - tf.math.sigmoid(self.params["p_0R"]))*tf.math.sigmoid(self.params["p_0I"]), axis = -1)
+        p_0R = tf.expand_dims(tf.math.sigmoid(self.params["p_0R"]), axis = -1)
+        
+        return tf.concat((p_0S, p_0I, p_0R), axis = -1)
+
+    def make_K(self, x, t, T, cpts):
+
+        norm_N = tf.reduce_sum(x, axis = -1)
+
+        if self.params_guidance["beta"] is True:
+            beta_t = self.choose_param(t, cpts, tf.math.exp(self.params['beta']), T)
+            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", beta_t, x[...,1]/norm_N))
+        else:
+            prob_SI = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['beta']), x[...,1]/norm_N))
+
+        if self.params_guidance["gamma"] is True:
+            gamma_t = self.choose_param(t, cpts, tf.math.exp(self.params['gamma']), T)
+            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", gamma_t, tf.ones(tf.shape(x[...,1]))))
+        else:
+            prob_IR = 1 - tf.math.exp(-tf.einsum("p,p->p", tf.math.exp(self.params['gamma']), tf.ones(tf.shape(x[...,1]))))
+
+        prob_SI = tf.expand_dims(prob_SI, axis = -1)
+        prob_IR = tf.expand_dims(prob_IR, axis = -1)
+
+        K_x_row_1 = tf.concat((             1 -  prob_SI  ,                   prob_SI  , tf.zeros(tf.shape(prob_SI)) ), axis = -1)
+        K_x_row_2 = tf.concat((tf.zeros(tf.shape(prob_SI)),               1 - prob_IR  ,                   prob_IR   ), axis = -1)
+        K_x_row_3 = tf.concat((tf.zeros(tf.shape(prob_SI)), tf.zeros(tf.shape(prob_SI)),  tf.ones(tf.shape(prob_SI)) ), axis = -1)
+
+        return tf.stack((K_x_row_1, K_x_row_2, K_x_row_3), axis = -2)
+    
+    def make_q_prevalence(self, t, T, cpts):
+        # If t, T, cpts are provided, allow for time-varying q_S, q_I, q_R
+        def get_param(key):
+            if self.params_guidance[key] is True:
+                return tf.expand_dims(
+                    self.choose_param(t, cpts, tf.math.sigmoid(self.params[key]), T),
+                    axis=-1
+                )
+            else:
+                return tf.expand_dims(tf.math.sigmoid(self.params[key]), axis=-1)
+
+        q_S = get_param("q_S")
+        q_I = get_param("q_I")
+        q_R = get_param("q_R")
+
+        return tf.concat((q_S, q_I, q_R), axis=-1)
+    
+    def make_q_incidence(self, t, T, cpts):
+
+        # If t, T, cpts are provided, allow for time-varying q_S, q_I, q_R
+        def get_param(key):
+            if self.params_guidance[key] is True:
+                return tf.expand_dims(tf.expand_dims(
+                    self.choose_param(t, cpts, tf.math.sigmoid(self.params[key]), T),
+                    axis=-1
+                ), axis=-1)
+            else:
+                return tf.expand_dims(tf.expand_dims(tf.math.sigmoid(self.params[key]), axis=-1), axis=-1)
+
+        zero = tf.zeros((tf.shape(tf.math.sigmoid(self.params["q_SI"]))[0],1,1))
+        q_SI = get_param("q_SI")
+        q_IR = get_param("q_IR")
+    
+        Q_row_1 = tf.concat(( zero, q_SI, zero), axis = -1)
+        Q_row_2 = tf.concat(( zero, zero, q_IR), axis = -1)
+        Q_row_3 = tf.concat(( zero, zero, zero), axis = -1)
+        
+        return tf.concat((Q_row_1, Q_row_2, Q_row_3), axis =-2)
+    
