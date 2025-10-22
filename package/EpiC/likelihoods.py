@@ -66,18 +66,18 @@ class PAL(Likelihood):
 
         def body(input, t):
 
-            lambda_tm1, _, _ = input
+            lambda_tm1, _, _, _ = input
 
             K_lambda_tm1 = model.make_K(lambda_tm1, t, T, cpts)
             lambda_t_tm1 = self.__poisson_prediction_prevalence(lambda_tm1, K_lambda_tm1)
 
-            lambda_t, mu_t, log_likelihood_increment = self.__poisson_update_prevalence_with_output(lambda_t_tm1, model.make_q_prevalence(t, T, cpts), y[t,...])
+            lambda_t_tm1, lambda_t, mu_t, log_likelihood_increment = self.__poisson_update_prevalence_with_output(lambda_t_tm1, model.make_q_prevalence(t, T, cpts), y[t,...])
 
-            return lambda_t, mu_t, log_likelihood_increment
+            return lambda_t_tm1, lambda_t, mu_t, log_likelihood_increment
 
-        Lambda, Mu, Log_Likelihood_Increments = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), initial_likelihood))
+        Lambda_tm1, Lambda, Mu, Log_Likelihood_Increments = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), tf.zeros(tf.shape(lambda_0)), initial_likelihood))
 
-        return Lambda, Mu, Log_Likelihood_Increments
+        return Lambda_tm1, Lambda, Mu, Log_Likelihood_Increments
     
     # TODO we want to add in-sample and out-of-sample prediction, these can be a modified version of evalute 
     # where u run the same thing up to T and then you just do blind _prediction
@@ -111,7 +111,7 @@ class PAL(Likelihood):
 
         loglikelihood_increment = tf.reduce_sum(poisson_loglikelihood, axis = -1)
 
-        return lambda_t, mu_t, loglikelihood_increment
+        return lambda_t_tm1, lambda_t, mu_t, loglikelihood_increment
     
     # TODO: enforce that model is typed as Model
     def evaluate_incidence(self, model, y, cpts):
