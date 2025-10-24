@@ -5,6 +5,7 @@ from model import SIR
 from simulate import *
 from utils import *
 from likelihoods import PAL
+from epic import GLR
 
 @tf.function(jit_compile=True, reduce_retracing=True)
 def likelihood_fixed_param(y, N, Model, parameter_guidance, change_param_values, cpts, likelihood, is_prevalence=True):
@@ -102,6 +103,29 @@ def grad_optimisation(y, N, Model, parameter_guidance, parameter_initialization,
 
 	return loss_history, param_history, gradients_history
 
+
+def epic_fixed_change(y, N, Model, parameter_guidance, thres, likelihood, is_prevalence=True, pre_tuning_grid="model_defaults", verbose=False):
+
+    T = tf.shape(y)[0]
+
+    # TODO think about a condition to check for an epidemic that is not interesting
+
+
+    ModelWithInits = Model
+
+    model = ModelWithInits(parameter_guidance, N, None, is_prevalence=is_prevalence)
+
+    # setting params to run in parallel over the epidemic time
+    model.init_parallel_parameters(1)
+
+    tau_candidate = [[T]]
+
+    cusum, loss, params_history, log_likelihoods = GLR(tau_candidate, y, likelihood, model)
+
+
+    model.final_estimation(0)
+              
+    return log_likelihoods,  model, loss, params_history
 
 
 if __name__ == "__main__":
