@@ -80,7 +80,7 @@ for i in range(grid1.shape[0]):
 
         model.params["beta"] = tf.cast(tf.math.log([[betaTrue, betaTrue]]), dtype=tf.float32)
         fitted_change = 50
-        # log_likelihoods = PAL().evaluate(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
+        log_likelihoods = PAL().evaluate(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
         Lambda_tm1, Lambda, Mu, Log_Likelihood_Increments = PAL().evaluate_with_output(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
 
         # new model
@@ -99,7 +99,7 @@ for i in range(grid1.shape[0]):
 
         model.params["beta"] = tf.cast(tf.math.log([[betaValue, betaValue]]), dtype=tf.float32)
         fitted_change = 50
-        # log_likelihoods0 = PAL().evaluate(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
+        log_likelihoods0 = PAL().evaluate(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
         Lambda0_tm1, Lambda0, Mu0, Log_Likelihood_Increments0 = PAL().evaluate_with_output(model, nu, tf.expand_dims(tf.cast(np.repeat(fitted_change, 1), dtype=tf.int32), axis=1))
 
         # plt.plot(Lambda[:,0,1], color = "blue",   label = "Lambda")
@@ -117,27 +117,31 @@ for i in range(grid1.shape[0]):
         total_difference = tf.reduce_sum(difference).numpy()
         print("KL:", total_difference)
 
+        print((log_likelihoods - log_likelihoods0)[0].numpy())
+
         KL[i,j] = total_difference
 
   
 print(KL)
 
+# np.savetxt("KL_grid.csv", KL, delimiter=",")
+
 plt.figure(figsize=(8, 6))
-contour = plt.contourf(X, Y, KL, levels=50, cmap='viridis')
+contour = plt.contourf(grid1, grid2, KL, levels=50, cmap='viridis')
 plt.colorbar(contour, label='KL Value')
-plt.xlabel('Grid X')
-plt.ylabel('Grid Y')
-plt.title('KL as a Function of Grid')
+plt.xlabel('Beta True')
+plt.ylabel('Beta0')
+plt.title('KL')
 plt.xscale('log')
 plt.yscale('log')
 plt.tight_layout()
 plt.show()
 
-# index = 10
-# plt.plot(grid2[index,:], KL[index,:], marker='o')
-# plt.xscale('log')
-# plt.xlabel('Parameter Value (log scale)', fontsize=14)
-# plt.ylabel('KL Divergence', fontsize=14)
-# plt.title('KL Divergence vs Parameter Value', fontsize=16)
-# plt.grid(True)
-# plt.show()  
+index = 29
+plt.plot(grid2[:,index], KL[:, index], marker='o')
+plt.xscale('log')
+plt.xlabel('Beta0 (log scale)', fontsize=14)
+plt.ylabel('KL Divergence', fontsize=14)
+plt.title(f"Beta True: {grid1[index,index]:.4g}", fontsize=16)
+plt.grid(True)
+plt.show()  
