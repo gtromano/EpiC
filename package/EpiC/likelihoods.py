@@ -73,9 +73,9 @@ class PAL(Likelihood):
 
             lambda_t_tm1, lambda_t, mu_t, log_likelihood_increment = self.__poisson_update_prevalence_with_output(lambda_t_tm1, model.make_q_prevalence(t, T, cpts), y[t,...])
 
-            return lambda_t_tm1, lambda_t, mu_t, log_likelihood_increment
+            return lambda_t, lambda_t_tm1, mu_t, log_likelihood_increment
 
-        Lambda_tm1, Lambda, Mu, Log_Likelihood_Increments = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), tf.zeros(tf.shape(lambda_0)), initial_likelihood))
+        Lambda, Lambda_tm1, Mu, Log_Likelihood_Increments = tf.scan(body, tf.range(0, T), initializer = (lambda_0, tf.zeros(tf.shape(lambda_0)), tf.zeros(tf.shape(lambda_0)), initial_likelihood))
 
         return Lambda_tm1, Lambda, Mu, Log_Likelihood_Increments
     

@@ -96,8 +96,7 @@ Lambda0_tm1, Lambda0, Mu0, Log_Likelihood_Increments0 = PAL().evaluate_with_outp
 # plt.plot(nu[:,0,1], color = "orange", label = "Observed Infected")
 # plt.show()
 
-difference = Log_Likelihood_Increments[:,0] - Log_Likelihood_Increments0[:,0]
-total_difference = tf.reduce_sum(difference).numpy()
+total_difference = (tf.reduce_sum(Log_Likelihood_Increments[:,0]) - tf.reduce_sum(Log_Likelihood_Increments0[:,0])).numpy()
 print("KL:", total_difference)
 
 print((log_likelihoods - log_likelihoods0)[0].numpy())
