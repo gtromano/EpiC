@@ -50,10 +50,7 @@ print(model.export_final_parameters()["beta"])  # beta in each segment
 ```
 
 This prints a change close to day 80 and the two estimated values of `beta`, close to 0.2 and
-0.25. It takes about two minutes on a laptop CPU. The threshold 6.29 is the one the paper calibrates on simulated epidemics
-without a change for this setting (`bT` in
-[`Simulations/thresholds.csv`](https://github.com/gtromano/EpiC/blob/main/Simulations/thresholds.csv)).
-Calibrate it again for other models, series lengths or population sizes.
+0.25. It takes about two minutes on a laptop CPU. 
 
 ## What the package provides
 
@@ -61,8 +58,8 @@ Calibrate it again for other models, series lengths or population sizes.
 | --- | --- |
 | `epic` | The EpiC algorithm: several changepoints, found with a growing window |
 | `epic_single_change` | The test for a single changepoint over the whole series |
-| `SIR`, `SEIR`, `SEIRAH` | The compartmental models. `SEIRAH` takes prevalence data only |
-| `AsymptoticSIR` | The deterministic limit of `SIR` (cannot be simulated) |
+| `SIR`, `SEIR`, `SEIRAH` | The compartmental models for either incidence or prevalence data (note that the `SEIRAH` takes prevalence data only) |
+| `AsymptoticSIR` | The deterministic limit of `SIR` (useful for studying the asymptotic properties of a model) |
 | `PAL` | The Poisson approximate likelihood and its Adam optimiser |
 | `simulate` | Draws an epidemic and its observations from a model with given changepoints |
 | `pre_tuning` | The grid search for starting values that `epic` runs first |
@@ -70,17 +67,7 @@ Calibrate it again for other models, series lengths or population sizes.
 
 Every model takes a **parameter guidance** dictionary with one entry per parameter: `True` if it
 changes at the changepoints, `False` if it is unknown but constant, or its value if it is known.
-A changepoint `tau` means that `y[0:tau]` come before the change and `y[tau:]` after it. The
-docstrings of `epic` and `epic_single_change` give every argument.
-
-## Reproducing the paper
-
-The simulation study is in
-[`Simulations/`](https://github.com/gtromano/EpiC/tree/main/Simulations), the applications to
-the Ebola and COVID-19 data are in
-[`Real_Data/`](https://github.com/gtromano/EpiC/tree/main/Real_Data), and the interactive
-figures are in
-[`Simulations/interactives/`](https://github.com/gtromano/EpiC/tree/main/Simulations/interactives).
+A changepoint `tau` means that `y[0:tau]` come before the change and `y[tau:]` after it. Please check documentation for more detailed arguments.
 
 ## License
 
