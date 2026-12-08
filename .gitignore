@@ -1,0 +1,31 @@
+.Rproj.user
+.Rproj
+.Rhistory
+.RData
+.Ruserdata
+.venv
+ChangePoint/Scripts/__pycache__/
+package/build/
+package/dist/
+*.egg-info/
+Simulations/*.RData
+Simulations/temp_simulations/*.pkl
+EpiC.Rproj
+.venv.tar.xz
+__pycache__/
+*.pyc
+
+# Local files kept out of git, as on the branch empirical_bounds_evaluation:
+# macOS metadata, the Rcpp build cache, third-party code of Gu & Yin (2022)
+# and MICA's 96 MB wind-turbine data set
+.DS_Store
+.rcpp_cache/
+Other_Approaches/Code_GuYin22/
+Other_Approaches/Code_LotfiKaderali26/Mica.jl-main/examples/Wind_Turbine_model/Turbine_Data_*.csv
+
+# Claude Code guidance, kept local only
+CLAUDE.md
+Real_Data/Ebola/temp_threshold/
+
+# Copyrighted papers cited by the Ebola application, kept local only
+Real_Data/Ebola/papers/
